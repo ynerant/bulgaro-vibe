@@ -6,6 +6,11 @@
     </header>
 
     <main class="profile-main">
+      <div class="avatar-section" :class="{ 'frame-gold': equippedFrame?.id === 'frame-gold', 'frame-neon': equippedFrame?.id === 'frame-neon' }">
+        <div class="avatar">👤</div>
+        <span v-if="equippedFrame" class="frame-label">{{ equippedFrame.icon }} {{ equippedFrame.name }}</span>
+      </div>
+
       <section class="stats-grid">
         <div class="stat-card">
           <span class="stat-icon">🔥</span>
@@ -81,16 +86,25 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, computed } from 'vue'
 import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
+import { useCosmeticsStore } from '../stores/cosmetics'
+import { cosmetics as cosmeticsData } from '../data/lessons'
 
 const gamification = useGamificationStore()
 const progress = useProgressStore()
+const cosmetics = useCosmeticsStore()
 
 onMounted(() => {
   gamification.loadFromStorage()
   progress.loadFromStorage()
+  cosmetics.loadFromStorage()
+})
+
+const equippedFrame = computed(() => {
+  if (!cosmetics.equippedFrame) return null
+  return cosmeticsData.find(c => c.id === cosmetics.equippedFrame)
 })
 
 function resetProgress() {
@@ -137,6 +151,37 @@ function resetProgress() {
   flex: 1;
   padding: 1rem;
   padding-bottom: 5rem;
+}
+
+.avatar-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+}
+
+.avatar-section.frame-gold {
+  background: linear-gradient(135deg, #ffd700, #ffed4e);
+  border: 3px solid #daa520;
+}
+
+.avatar-section.frame-neon {
+  background: linear-gradient(135deg, #00ffff, #ff00ff);
+  border: 3px solid #00ffff;
+  box-shadow: 0 0 20px #00ffff;
+}
+
+.avatar {
+  font-size: 4rem;
+}
+
+.frame-label {
+  font-size: 0.875rem;
+  font-weight: bold;
+  color: var(--color-text);
 }
 
 .stats-grid {
