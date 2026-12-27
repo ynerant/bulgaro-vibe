@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { lessons } from '../../src/data/lessons.js'
 
 async function openHome(page) {
   await page.goto('/bulgaro-vibe/')
@@ -9,8 +10,8 @@ async function openHome(page) {
 test('lessons unlock sequentially and direct URLs are protected', async ({ page }) => {
   await openHome(page)
 
-  await expect(page.locator('.path-node')).toHaveCount(18)
-  await expect(page.locator('.path-node.locked')).toHaveCount(17)
+  await expect(page.locator('.path-node')).toHaveCount(lessons.length)
+  await expect(page.locator('.path-node.locked')).toHaveCount(lessons.length - 1)
 
   await page.locator('.path-node.locked').first().click()
   await expect(page).toHaveURL(/\/bulgaro-vibe\/$/)

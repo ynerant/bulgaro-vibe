@@ -36,9 +36,10 @@ npx playwright install --with-deps chromium
 
 ### Contenu pédagogique
 
-`src/data/lessons.js` contient :
+`src/data/lessons.js` exporte le catalogue complet :
 
-- 4 unités et 18 leçons.
+- 8 unités et 36 leçons au total, dont 4 unités et 18 leçons dans `src/data/lessons-additional.js`.
+- Les nouvelles leçons utilisent des générateurs d’exercices homogènes.
 - 12 exercices par leçon.
 - Les types `choice`, `match`, `listen` et `order`.
 - Des associations de 4 paires et des mots piégeux (`traps`) pour les compositions.
@@ -80,7 +81,7 @@ Ne pas remplacer ce mécanisme par une branche `gh-pages` : le déploiement se f
 ## Tests et CI
 
 - `npm test` exécute 13 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, dictionnaire, progression, vies, gamification, cosmétiques et assets PWA.
-- `npm run test:e2e` exécute 24 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation, dictionnaire, révision, boutique, réglages, profil, vies, assets, animations, rendu de toutes les leçons et parcours complet d’une leçon.
+- `npm run test:e2e` exécute 25 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation, dictionnaire, révision, boutique, réglages, profil, vies, assets, animations, rendu de toutes les leçons, nouvelle leçon complète et parcours complet d’une leçon.
 - La configuration Playwright démarre Vite sur `127.0.0.1:3000` et utilise le base `/bulgaro-vibe/`.
 - `.github/workflows/test.yml` exécute les tests unitaires, installe Chromium, exécute Playwright puis build sur les pull requests.
 - `.github/workflows/deploy.yml` exécute les mêmes vérifications avant le build et le déploiement sur `main`.

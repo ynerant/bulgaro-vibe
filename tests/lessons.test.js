@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { lessons, units, cosmetics } from '../src/data/lessons.js'
 
 test('lesson catalog is complete and exercises are valid', () => {
-  assert.equal(units.length, 4)
-  assert.equal(lessons.length, 18)
+  assert.equal(units.length, 8)
+  assert.equal(lessons.length, 36)
 
   for (const lesson of lessons) {
     assert.equal(lesson.exercises.length, 12, lesson.id)

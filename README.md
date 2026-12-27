@@ -6,7 +6,7 @@ Application web gamifiée pour apprendre le bulgare depuis le français. Le dép
 
 ## Fonctionnalités
 
-- 4 unités, 18 leçons et 12 exercices par leçon.
+- 8 unités, 36 leçons et 12 exercices par leçon.
 - Exercices de choix, association, écoute et composition de phrases.
 - Progression séquentielle : une leçon se débloque après la précédente, y compris pour les URL directes.
 - Gamification locale : XP, gemmes virtuelles, séries, quêtes et cosmétiques.
@@ -40,7 +40,7 @@ npm run test:e2e
 npm run build
 ```
 
-La suite comprend 13 tests unitaires et 24 scénarios Playwright : contenu pédagogique, stores, progression, vies, gamification, cosmétiques, dictionnaire, révision, boutique, réglages, profil, navigation, assets PWA, animations et parcours complet d’une leçon.
+La suite comprend 13 tests unitaires et 25 scénarios Playwright : contenu pédagogique, stores, progression, vies, gamification, cosmétiques, dictionnaire, révision, boutique, réglages, profil, navigation, assets PWA, animations, nouvelles leçons et parcours complet d’une leçon.
 
 Les tests Playwright démarrent automatiquement le serveur Vite local. Pour installer le navigateur localement :
 
@@ -65,7 +65,7 @@ Site : https://ynerant.github.io/bulgaro-vibe/
 
 ## Structure
 
-- `src/data/lessons.js` : unités, leçons, exercices et cosmétiques.
+- `src/data/lessons.js` et `lessons-additional.js` : unités, leçons, exercices et cosmétiques.
 - `src/components/` : logo, quiz, clavier cyrillique et cartes de leçon.
 - `src/views/` : accueil, leçon, révision, vocabulaire, boutique, profil et réglages.
 - `src/stores/` : progression, gamification, vies et cosmétiques.
