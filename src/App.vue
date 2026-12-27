@@ -7,13 +7,16 @@
 <script setup>
 import { onMounted } from 'vue'
 import { useGamificationStore } from './stores/gamification'
+import { useCosmeticsStore } from './stores/cosmetics'
 import { setSoundEnabled } from './utils/sounds'
 import { setTtsEnabled } from './utils/tts'
 
 const gamification = useGamificationStore()
+const cosmetics = useCosmeticsStore()
 
 onMounted(() => {
   gamification.loadFromStorage()
+  cosmetics.loadFromStorage()
   setSoundEnabled(gamification.soundEnabled)
   setTtsEnabled(gamification.ttsEnabled)
   // Apply system theme on load

@@ -23,7 +23,7 @@
           v-for="item in filteredItems"
           :key="item.id"
           class="item-card"
-          :class="{ owned: isOwned(item.id) }"
+          :class="{ owned: cosmetics.isOwned(item.id), equipped: isEquipped(item) }"
         >
           <div class="item-icon">{{ item.icon }}</div>
           <div class="item-info">
@@ -31,14 +31,27 @@
             <span class="item-desc">{{ item.description }}</span>
           </div>
           <button
-            v-if="!isOwned(item.id)"
+            v-if="!cosmetics.isOwned(item.id)"
             class="buy-btn"
             :disabled="gamification.gems < item.price"
             @click="buyItem(item)"
           >
             💎 {{ item.price }}
           </button>
-          <span v-else class="owned-badge">✓ Possédé</span>
+          <button
+            v-else-if="!isEquipped(item)"
+            class="equip-btn"
+            @click="equipItem(item)"
+          >
+            Équiper
+          </button>
+          <button
+            v-else
+            class="unequip-btn"
+            @click="unequipItem(item)"
+          >
+            ✓ Équipé
+          </button>
         </div>
       </div>
     </main>
@@ -67,13 +80,14 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useGamificationStore } from '../stores/gamification'
-import { cosmetics } from '../data/lessons'
+import { useCosmeticsStore } from '../stores/cosmetics'
+import { cosmetics as cosmeticsData } from '../data/lessons'
 import { hapticTap, hapticSuccess } from '../utils/haptics'
 import { playQuest } from '../utils/sounds'
 
 const gamification = useGamificationStore()
+const cosmetics = useCosmeticsStore()
 const activeCategory = ref('all')
-const ownedItems = ref([])
 
 const categories = [
   { id: 'all', name: 'Tout', icon: '🛍️' },
@@ -83,53 +97,43 @@ const categories = [
 ]
 
 const filteredItems = computed(() => {
-  if (activeCategory.value === 'all') return cosmetics
-  return cosmetics.filter(c => c.type === activeCategory.value)
+  if (activeCategory.value === 'all') return cosmeticsData
+  return cosmeticsData.filter(c => c.type === activeCategory.value)
 })
 
 onMounted(() => {
   gamification.loadFromStorage()
-  loadOwnedItems()
+  cosmetics.loadFromStorage()
 })
 
-function loadOwnedItems() {
-  const stored = localStorage.getItem('bulgaro_cosmetics')
-  if (stored) {
-    ownedItems.value = JSON.parse(stored)
-  }
-}
-
-function isOwned(itemId) {
-  return ownedItems.value.includes(itemId)
+function isEquipped(item) {
+  if (item.type === 'theme') return cosmetics.equippedTheme === item.id
+  if (item.type === 'frame') return cosmetics.equippedFrame === item.id
+  if (item.type === 'mascot') return cosmetics.equippedMascot === item.id
+  return false
 }
 
 function buyItem(item) {
   if (gamification.gems < item.price) return
   hapticTap()
   if (gamification.spendGems(item.price)) {
-    ownedItems.value.push(item.id)
-    localStorage.setItem('bulgaro_cosmetics', JSON.stringify(ownedItems.value))
+    cosmetics.ownItem(item.id)
     hapticSuccess()
     playQuest()
-    applyCosmetic(item)
+    // Auto-equip after purchase
+    cosmetics.equip(item)
   }
 }
 
-function applyCosmetic(item) {
-  if (item.type === 'theme') {
-    // Apply theme colors
-    const themes = {
-      'theme-ocean': { primary: '#0077be', secondary: '#00b4d8' },
-      'theme-sunset': { primary: '#ff6b35', secondary: '#f7c59f' },
-      'theme-forest': { primary: '#2d6a4f', secondary: '#52b788' }
-    }
-    const theme = themes[item.id]
-    if (theme) {
-      document.documentElement.style.setProperty('--color-primary', theme.primary)
-      document.documentElement.style.setProperty('--color-secondary', theme.secondary)
-      localStorage.setItem('bulgaro_theme', item.id)
-    }
-  }
+function equipItem(item) {
+  hapticTap()
+  cosmetics.equip(item)
+  hapticSuccess()
+}
+
+function unequipItem(item) {
+  hapticTap()
+  cosmetics.unequip(item.id)
 }
 </script>
 
@@ -216,8 +220,16 @@ function applyCosmetic(item) {
 }
 
 .item-card.owned {
-  opacity: 0.7;
+  border-color: var(--color-secondary);
+}
+
+.item-card.equipped {
   border-color: var(--color-primary);
+  background: linear-gradient(135deg, var(--color-card) 0%, #f0fff0 100%);
+}
+
+:root[data-theme='dark'] .item-card.equipped {
+  background: linear-gradient(135deg, var(--color-card) 0%, #1a3a1a 100%);
 }
 
 .item-icon {
@@ -265,10 +277,27 @@ function applyCosmetic(item) {
   cursor: not-allowed;
 }
 
-.owned-badge {
-  color: var(--color-primary);
+.equip-btn {
+  background: var(--color-secondary);
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
   font-weight: bold;
   font-size: 0.875rem;
+  cursor: pointer;
+  border: none;
+  white-space: nowrap;
+}
+
+.unequip-btn {
+  background: var(--color-primary);
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  font-weight: bold;
+  font-size: 0.875rem;
+  cursor: pointer;
+  border: none;
   white-space: nowrap;
 }
 

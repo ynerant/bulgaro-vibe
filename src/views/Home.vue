@@ -4,6 +4,7 @@
       <div class="logo">
         <span class="logo-bg">Б</span>
         <h1>Bulgaro</h1>
+        <span v-if="equippedMascot" class="mascot-badge" :title="equippedMascot.name">{{ equippedMascot.icon }}</span>
       </div>
       <div class="stats-bar">
         <div class="stat-item" @click="showFreezeInfo">
@@ -120,18 +121,26 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
-import { lessons } from '../data/lessons'
+import { useCosmeticsStore } from '../stores/cosmetics'
+import { lessons, cosmetics as cosmeticsData } from '../data/lessons'
 import { hapticTap, hapticSuccess } from '../utils/haptics'
 import { playQuest } from '../utils/sounds'
 
 const router = useRouter()
 const gamification = useGamificationStore()
 const progress = useProgressStore()
+const cosmetics = useCosmeticsStore()
 const questsExpanded = ref(false)
 
 onMounted(() => {
   gamification.loadFromStorage()
   progress.loadFromStorage()
+  cosmetics.loadFromStorage()
+})
+
+const equippedMascot = computed(() => {
+  if (!cosmetics.equippedMascot) return null
+  return cosmeticsData.find(c => c.id === cosmetics.equippedMascot)
 })
 
 // Calculate the current lesson (first not completed)
@@ -214,6 +223,11 @@ function showFreezeInfo() {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+.mascot-badge {
+  font-size: 1.75rem;
+  margin-left: 0.5rem;
 }
 
 .stats-bar {
