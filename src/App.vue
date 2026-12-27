@@ -5,18 +5,23 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
 import { useGamificationStore } from './stores/gamification'
 import { useCosmeticsStore } from './stores/cosmetics'
+import { useLivesStore } from './stores/lives'
 import { setSoundEnabled } from './utils/sounds'
 import { setTtsEnabled } from './utils/tts'
 
 const gamification = useGamificationStore()
 const cosmetics = useCosmeticsStore()
+const lives = useLivesStore()
+
+let livesInterval = null
 
 onMounted(() => {
   gamification.loadFromStorage()
   cosmetics.loadFromStorage()
+  lives.load()
   setSoundEnabled(gamification.soundEnabled)
   setTtsEnabled(gamification.ttsEnabled)
   // Apply system theme on load
@@ -33,6 +38,12 @@ onMounted(() => {
       // matchMedia not supported, keep current theme
     }
   }
+  // Check lives recharge every minute
+  livesInterval = setInterval(() => lives.checkRecharge(), 60000)
+})
+
+onUnmounted(() => {
+  if (livesInterval) clearInterval(livesInterval)
 })
 </script>
 

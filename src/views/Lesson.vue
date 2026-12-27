@@ -7,7 +7,7 @@
           <div class="progress-fill" :style="{ width: `${progressPercent}%` }"></div>
         </div>
         <div class="hearts">
-          <span v-for="n in maxHearts" :key="n" :class="{ lost: n > hearts }">❤️</span>
+          <span v-for="n in maxHearts" :key="n" :class="{ lost: n > lives.hearts }">❤️</span>
         </div>
       </header>
 
@@ -17,6 +17,15 @@
           <p>❌ Erreur</p>
           <p class="error-detail">{{ loadError }}</p>
           <button class="btn-primary" @click="goBack">Retour</button>
+        </div>
+
+        <!-- Out of lives (must come before currentExercise check) -->
+        <div v-else-if="outOfLives" class="out-of-lives-screen">
+          <div class="completion-icon">💔</div>
+          <h2>Plus de vies !</h2>
+          <p>Les vies se rechargent toutes les 30 minutes.</p>
+          <button class="btn-primary" @click="refillLives">Recharger gratuitement</button>
+          <button class="btn-secondary" @click="goBack">Quitter</button>
         </div>
 
         <!-- Exercise -->
@@ -37,15 +46,6 @@
           <button class="btn-primary" @click="goBack">Continuer</button>
         </div>
 
-        <!-- Out of lives -->
-        <div v-else-if="outOfLives" class="out-of-lives-screen">
-          <div class="completion-icon">💔</div>
-          <h2>Plus de vies !</h2>
-          <p>Les vies se rechargent toutes les 30 minutes.</p>
-          <button class="btn-primary" @click="refillLives">Recharger gratuitement</button>
-          <button class="btn-secondary" @click="goBack">Quitter</button>
-        </div>
-
         <!-- Loading / no exercise -->
         <div v-else class="loading-exercises">
           <p>Chargement... ({{ exerciseQueue.length }} exercices, index {{ currentIndex }})</p>
@@ -61,6 +61,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
+import { useLivesStore } from '../stores/lives'
 import { lessons } from '../data/lessons'
 import QuizComponent from '../components/QuizComponent.vue'
 import { hapticSuccess, hapticError } from '../utils/haptics'
@@ -70,14 +71,13 @@ const route = useRoute()
 const router = useRouter()
 const gamification = useGamificationStore()
 const progress = useProgressStore()
+const lives = useLivesStore()
 
 const lesson = ref(null)
 const exerciseQueue = ref([])
 const retryQueue = ref([])
 const currentIndex = ref(0)
 const isRetry = ref(false)
-const hearts = ref(5)
-const maxHearts = 5
 const xpEarned = ref(0)
 const answeredCorrectly = ref(0)
 const totalExercises = ref(0)
@@ -85,6 +85,8 @@ const lessonComplete = ref(false)
 const outOfLives = ref(false)
 const loadError = ref(null)
 const hadMistakes = ref(false)
+
+const maxHearts = lives.maxHearts
 
 const currentExercise = computed(() => {
   try {
@@ -120,63 +122,15 @@ onMounted(() => {
     }
     exerciseQueue.value = [...lesson.value.exercises]
     totalExercises.value = lesson.value.exercises.length
-    loadLives()
+    lives.load()
   } catch (e) {
     loadError.value = 'Erreur de chargement: ' + e.message
     console.error(e)
   }
 })
 
-function loadLives() {
-  try {
-    const stored = localStorage.getItem('bulgaro_lives')
-    if (stored) {
-      const data = JSON.parse(stored)
-      hearts.value = data.hearts ?? 5
-      checkLivesRecharge(data)
-    } else {
-      hearts.value = 5
-      saveLives()
-    }
-  } catch (e) {
-    hearts.value = 5
-  }
-}
-
-function checkLivesRecharge(data) {
-  const now = Date.now()
-  const lastRecharge = data.lastRecharge || now
-  const elapsed = now - lastRecharge
-  const rechargeInterval = 30 * 60 * 1000 // 30 minutes
-  const recharges = Math.floor(elapsed / rechargeInterval)
-  if (recharges > 0 && hearts.value < maxHearts) {
-    hearts.value = Math.min(maxHearts, hearts.value + recharges)
-    // Update lastRecharge to the last recharge time
-    data.lastRecharge = lastRecharge + (recharges * rechargeInterval)
-    localStorage.setItem('bulgaro_lives', JSON.stringify({
-      hearts: hearts.value,
-      lastRecharge: data.lastRecharge
-    }))
-  }
-}
-
-function saveLives() {
-  const stored = localStorage.getItem('bulgaro_lives')
-  const data = stored ? JSON.parse(stored) : {}
-  localStorage.setItem('bulgaro_lives', JSON.stringify({
-    hearts: hearts.value,
-    // Only update lastRecharge when a recharge actually happened,
-    // not on every save (otherwise the 30min timer never elapses)
-    lastRecharge: data.lastRecharge || Date.now()
-  }))
-}
-
 function refillLives() {
-  hearts.value = maxHearts
-  localStorage.setItem('bulgaro_lives', JSON.stringify({
-    hearts: maxHearts,
-    lastRecharge: Date.now()
-  }))
+  lives.refill()
   outOfLives.value = false
   currentIndex.value = 0
   isRetry.value = false
@@ -201,8 +155,7 @@ function handleAnswer(isCorrect) {
     removeFromReview(exercise)
   } else {
     hadMistakes.value = true
-    hearts.value--
-    saveLives()
+    const remaining = lives.loseLife()
     if (isRetry.value) {
       // Move to end of retry queue (create copy to trigger reactivity)
       const moved = retryQueue.value.shift()
@@ -213,7 +166,7 @@ function handleAnswer(isCorrect) {
       currentIndex.value++
     }
     addToReview(exercise)
-    if (hearts.value <= 0) {
+    if (remaining <= 0) {
       outOfLives.value = true
       return
     }
