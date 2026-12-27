@@ -12,16 +12,21 @@
       </header>
 
       <main class="lesson-main">
-        <div v-if="currentExercise" class="exercise-container">
-          <div v-if="isRetry" class="retry-banner">🔄 Révision</div>
-          <h2 class="exercise-title">{{ currentExercise.prompt }}</h2>
-
-          <QuizComponent
-            :exercise="currentExercise"
-            @answer="handleAnswer"
-          />
+        <!-- Error state -->
+        <div v-if="loadError" class="load-error">
+          <p>❌ Erreur</p>
+          <p class="error-detail">{{ loadError }}</p>
+          <button class="btn-primary" @click="goBack">Retour</button>
         </div>
 
+        <!-- Exercise -->
+        <div v-else-if="currentExercise" class="exercise-container">
+          <div v-if="isRetry" class="retry-banner">🔄 Révision</div>
+          <h2 class="exercise-title">{{ currentExercise.prompt }}</h2>
+          <QuizComponent :exercise="currentExercise" @answer="handleAnswer" />
+        </div>
+
+        <!-- Lesson complete -->
         <div v-else-if="lessonComplete" class="completion-screen">
           <div class="completion-icon">🎉</div>
           <h2>Leçon terminée !</h2>
@@ -32,12 +37,18 @@
           <button class="btn-primary" @click="goBack">Continuer</button>
         </div>
 
+        <!-- Out of lives -->
         <div v-else-if="outOfLives" class="out-of-lives-screen">
           <div class="completion-icon">💔</div>
           <h2>Plus de vies !</h2>
           <p>Les vies se rechargent toutes les 30 minutes.</p>
           <button class="btn-primary" @click="refillLives">Recharger gratuitement</button>
           <button class="btn-secondary" @click="goBack">Quitter</button>
+        </div>
+
+        <!-- Loading / no exercise -->
+        <div v-else class="loading-exercises">
+          <p>Chargement... ({{ exerciseQueue.length }} exercices, index {{ currentIndex }})</p>
         </div>
       </main>
     </div>
@@ -61,8 +72,8 @@ const gamification = useGamificationStore()
 const progress = useProgressStore()
 
 const lesson = ref(null)
-const exerciseQueue = ref([]) // Main queue of exercises
-const retryQueue = ref([]) // Wrong answers to retry at the end
+const exerciseQueue = ref([])
+const retryQueue = ref([])
 const currentIndex = ref(0)
 const isRetry = ref(false)
 const hearts = ref(5)
@@ -72,46 +83,62 @@ const answeredCorrectly = ref(0)
 const totalExercises = ref(0)
 const lessonComplete = ref(false)
 const outOfLives = ref(false)
+const loadError = ref(null)
 
 const currentExercise = computed(() => {
-  if (isRetry.value) {
-    return retryQueue.value[0] || null
+  try {
+    if (isRetry.value) {
+      return retryQueue.value[0] || null
+    }
+    return exerciseQueue.value[currentIndex.value] || null
+  } catch (e) {
+    loadError.value = 'Erreur currentExercise: ' + e.message
+    return null
   }
-  return exerciseQueue.value[currentIndex.value] || null
 })
 
 const progressPercent = computed(() => {
   if (!lesson.value) return 0
   const total = exerciseQueue.value.length + retryQueue.value.length
-  const done = currentIndex.value + (isRetry.value ? 0 : 0)
+  const done = currentIndex.value
   if (total === 0) return 100
   return Math.min((done / total) * 100, 100)
 })
 
 onMounted(() => {
-  const lessonId = route.params.id
-  lesson.value = lessons.find(l => l.id === lessonId)
-  if (!lesson.value) {
-    router.push({ name: 'home' })
-    return
+  try {
+    const lessonId = route.params.id
+    lesson.value = lessons.find(l => l.id === lessonId)
+    if (!lesson.value) {
+      loadError.value = `Leçon "${lessonId}" introuvable`
+      return
+    }
+    if (!lesson.value.exercises || !Array.isArray(lesson.value.exercises)) {
+      loadError.value = `La leçon "${lessonId}" n'a pas d'exercices valides`
+      return
+    }
+    exerciseQueue.value = [...lesson.value.exercises]
+    totalExercises.value = lesson.value.exercises.length
+    loadLives()
+  } catch (e) {
+    loadError.value = 'Erreur de chargement: ' + e.message
+    console.error(e)
   }
-  // Initialize exercise queue
-  exerciseQueue.value = [...lesson.value.exercises]
-  totalExercises.value = lesson.value.exercises.length
-  // Load lives from localStorage
-  loadLives()
 })
 
 function loadLives() {
-  const stored = localStorage.getItem('bulgaro_lives')
-  if (stored) {
-    const data = JSON.parse(stored)
-    hearts.value = data.hearts ?? 5
-    // Check natural recharge
-    checkLivesRecharge(data)
-  } else {
+  try {
+    const stored = localStorage.getItem('bulgaro_lives')
+    if (stored) {
+      const data = JSON.parse(stored)
+      hearts.value = data.hearts ?? 5
+      checkLivesRecharge(data)
+    } else {
+      hearts.value = 5
+      saveLives()
+    }
+  } catch (e) {
     hearts.value = 5
-    saveLives()
   }
 }
 
@@ -119,7 +146,7 @@ function checkLivesRecharge(data) {
   const now = Date.now()
   const lastRecharge = data.lastRecharge || now
   const elapsed = now - lastRecharge
-  const rechargeInterval = 30 * 60 * 1000 // 30 minutes
+  const rechargeInterval = 30 * 60 * 1000
   const recharges = Math.floor(elapsed / rechargeInterval)
   if (recharges > 0 && hearts.value < maxHearts) {
     hearts.value = Math.min(maxHearts, hearts.value + recharges)
@@ -138,7 +165,6 @@ function refillLives() {
   hearts.value = maxHearts
   saveLives()
   outOfLives.value = false
-  // Restart lesson from beginning
   currentIndex.value = 0
   isRetry.value = false
   retryQueue.value = []
@@ -148,6 +174,7 @@ function refillLives() {
 
 function handleAnswer(isCorrect) {
   const exercise = currentExercise.value
+  if (!exercise) return
   
   if (isCorrect) {
     answeredCorrectly.value++
@@ -157,16 +184,13 @@ function handleAnswer(isCorrect) {
     } else {
       currentIndex.value++
     }
-    // Remove from review storage
     removeFromReview(exercise)
   } else {
     hearts.value--
     saveLives()
     if (isRetry.value) {
-      // Keep in retry queue, move to end
       retryQueue.value.push(retryQueue.value.shift())
     } else {
-      // Add to retry queue for end of lesson
       retryQueue.value.push(exercise)
       currentIndex.value++
     }
@@ -177,7 +201,6 @@ function handleAnswer(isCorrect) {
     }
   }
   
-  // Check if main queue is done, move to retry
   if (!isRetry.value && currentIndex.value >= exerciseQueue.value.length) {
     if (retryQueue.value.length > 0) {
       isRetry.value = true
@@ -200,33 +223,41 @@ function completeLesson() {
 }
 
 function addToReview(exercise) {
-  const stored = localStorage.getItem('bulgaro_review')
-  let reviewWords = stored ? JSON.parse(stored) : []
-  const wordKey = exercise.prompt
-  const existing = reviewWords.find(w => w.key === wordKey)
-  if (existing) {
-    existing.errors++
-    existing.lastSeen = new Date().toISOString()
-  } else {
-    reviewWords.push({
-      key: wordKey,
-      bulgarian: exercise.answer || exercise.options?.[exercise.correct] || '',
-      transliteration: exercise.transliteration || '',
-      french: exercise.prompt,
-      errors: 1,
-      lastSeen: new Date().toISOString()
-    })
+  try {
+    const stored = localStorage.getItem('bulgaro_review')
+    let reviewWords = stored ? JSON.parse(stored) : []
+    const wordKey = exercise.prompt
+    const existing = reviewWords.find(w => w.key === wordKey)
+    if (existing) {
+      existing.errors++
+      existing.lastSeen = new Date().toISOString()
+    } else {
+      reviewWords.push({
+        key: wordKey,
+        bulgarian: exercise.answer || exercise.options?.[exercise.correct] || '',
+        transliteration: exercise.transliteration || '',
+        french: exercise.prompt,
+        errors: 1,
+        lastSeen: new Date().toISOString()
+      })
+    }
+    localStorage.setItem('bulgaro_review', JSON.stringify(reviewWords))
+  } catch (e) {
+    console.error('Review error:', e)
   }
-  localStorage.setItem('bulgaro_review', JSON.stringify(reviewWords))
 }
 
 function removeFromReview(exercise) {
-  const stored = localStorage.getItem('bulgaro_review')
-  if (!stored) return
-  let reviewWords = JSON.parse(stored)
-  const wordKey = exercise.prompt
-  reviewWords = reviewWords.filter(w => w.key !== wordKey)
-  localStorage.setItem('bulgaro_review', JSON.stringify(reviewWords))
+  try {
+    const stored = localStorage.getItem('bulgaro_review')
+    if (!stored) return
+    let reviewWords = JSON.parse(stored)
+    const wordKey = exercise.prompt
+    reviewWords = reviewWords.filter(w => w.key !== wordKey)
+    localStorage.setItem('bulgaro_review', JSON.stringify(reviewWords))
+  } catch (e) {
+    console.error('Review remove error:', e)
+  }
 }
 
 function goBack() {
@@ -296,6 +327,29 @@ function goBack() {
   flex-direction: column;
 }
 
+.load-error {
+  background: #fff0f0;
+  border: 2px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  text-align: center;
+}
+
+:root[data-theme='dark'] .load-error {
+  background: #3a1a1a;
+}
+
+.load-error p {
+  color: var(--color-danger);
+  margin-bottom: 0.5rem;
+}
+
+.error-detail {
+  font-family: monospace;
+  font-size: 0.85rem;
+  color: var(--color-text);
+}
+
 .exercise-container {
   flex: 1;
   display: flex;
@@ -349,6 +403,15 @@ function goBack() {
   color: var(--color-text-light);
 }
 
+.loading-exercises {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-light);
+  font-size: 0.9rem;
+}
+
 .btn-primary {
   background: var(--color-primary);
   color: white;
@@ -362,6 +425,7 @@ function goBack() {
   transition: all 0.1s;
   margin-top: 1rem;
   cursor: pointer;
+  border: none;
 }
 
 .btn-primary:active {
@@ -376,6 +440,7 @@ function goBack() {
   border-radius: var(--radius-md);
   font-size: 1rem;
   cursor: pointer;
+  border: none;
 }
 
 .loading {
