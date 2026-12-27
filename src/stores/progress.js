@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { lessons } from '../data/lessons'
 
 const STORAGE_KEY = 'bulgaro_progress'
 
@@ -24,6 +25,13 @@ export const useProgressStore = defineStore('progress', () => {
     return completedLessons.value[lessonId]?.completed || false
   }
 
+  function isLessonUnlocked(lessonId) {
+    const index = lessons.findIndex(lesson => lesson.id === lessonId)
+    if (index === 0) return true
+    if (index < 0) return false
+    return isLessonCompleted(lessons[index - 1].id)
+  }
+
   function saveToStorage() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(completedLessons.value))
   }
@@ -45,6 +53,7 @@ export const useProgressStore = defineStore('progress', () => {
     getLessonProgress,
     completeLesson,
     isLessonCompleted,
+    isLessonUnlocked,
     loadFromStorage,
     reset
   }
