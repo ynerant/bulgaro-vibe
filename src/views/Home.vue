@@ -19,6 +19,9 @@
           <span class="stat-icon">⚡</span>
           <span class="stat-value">{{ gamification.totalXP }}</span>
         </div>
+        <RouterLink to="/shop" class="stat-item shop-link">
+          <span class="stat-icon">🛒</span>
+        </RouterLink>
         <RouterLink to="/settings" class="stat-item settings-link">
           <span class="stat-icon">⚙️</span>
         </RouterLink>
@@ -26,17 +29,20 @@
     </header>
 
     <main class="home-main">
-      <!-- Daily Quests -->
+      <!-- Daily Quests (collapsible) -->
       <section class="quests-section" v-if="gamification.dailyQuests.length > 0">
-        <div class="section-header">
-          <h2 class="section-title">Quêtes du jour</h2>
-          <span class="quest-counter">{{ gamification.completedQuestsToday }}/{{ gamification.dailyQuests.length }}</span>
+        <div class="section-header" @click="questsExpanded = !questsExpanded">
+          <h2 class="section-title">
+            Quêtes du jour
+            <span class="quest-counter-inline">{{ gamification.completedQuestsToday }}/{{ gamification.dailyQuests.length }}</span>
+          </h2>
+          <span class="collapse-icon">{{ questsExpanded ? '▼' : '▶' }}</span>
         </div>
-        <div class="quests-list">
+        <div class="quests-list" v-show="questsExpanded">
           <div
             v-for="quest in gamification.dailyQuests"
             :key="quest.id"
-            class="quest-card"
+            class="quest-card compact"
             :class="{ completed: quest.completed, claimed: quest.claimed }"
           >
             <span class="quest-icon">{{ quest.icon }}</span>
@@ -48,14 +54,13 @@
                   :style="{ width: `${Math.min((quest.progress / quest.target) * 100, 100)}%` }"
                 ></div>
               </div>
-              <span class="quest-progress-text">{{ quest.progress }}/{{ quest.target }}</span>
             </div>
             <button
               v-if="quest.completed && !quest.claimed"
-              class="claim-btn"
+              class="claim-btn small"
               @click="claimQuest(quest.id)"
             >
-              💎 +{{ quest.reward }}
+              +{{ quest.reward }}
             </button>
             <span v-else-if="quest.claimed" class="claimed-check">✓</span>
             <span v-else class="quest-reward">💎{{ quest.reward }}</span>
@@ -111,7 +116,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
@@ -122,6 +127,7 @@ import { playQuest } from '../utils/sounds'
 const router = useRouter()
 const gamification = useGamificationStore()
 const progress = useProgressStore()
+const questsExpanded = ref(false)
 
 onMounted(() => {
   gamification.loadFromStorage()
@@ -247,8 +253,12 @@ function showFreezeInfo() {
   border-radius: 4px;
 }
 
-.settings-link {
+.shop-link {
+  background: transparent;
   margin-left: auto;
+}
+
+.settings-link {
   background: transparent;
 }
 
@@ -263,43 +273,54 @@ function showFreezeInfo() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+  padding: 0.25rem 0;
 }
 
 .section-title {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   color: var(--color-text);
   font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.quest-counter {
-  font-size: 0.875rem;
+.quest-counter-inline {
+  font-size: 0.8rem;
   color: var(--color-text-light);
-  background: var(--color-card);
-  padding: 0.25rem 0.75rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
+  font-weight: 400;
+}
+
+.collapse-icon {
+  font-size: 0.75rem;
+  color: var(--color-text-light);
 }
 
 .quests-section {
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
 }
 
 .quests-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .quest-card {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
   background: var(--color-card);
   border: 2px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: 1rem;
+  padding: 0.75rem;
   transition: all 0.2s;
+}
+
+.quest-card.compact {
+  padding: 0.5rem 0.75rem;
 }
 
 .quest-card.completed {
@@ -316,37 +337,36 @@ function showFreezeInfo() {
 }
 
 .quest-icon {
-  font-size: 2rem;
+  font-size: 1.5rem;
 }
 
 .quest-info {
   flex: 1;
+  min-width: 0;
 }
 
 .quest-name {
   display: block;
   font-weight: 500;
-  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .quest-progress-bar {
-  height: 6px;
+  height: 4px;
   background: var(--color-border);
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
-  margin-bottom: 0.25rem;
 }
 
 .quest-progress-fill {
   height: 100%;
   background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
-  border-radius: 3px;
+  border-radius: 2px;
   transition: width 0.3s ease;
-}
-
-.quest-progress-text {
-  font-size: 0.75rem;
-  color: var(--color-text-light);
 }
 
 .claim-btn {
@@ -358,6 +378,13 @@ function showFreezeInfo() {
   font-size: 0.875rem;
   animation: pulse 1s infinite;
   box-shadow: 0 2px 8px rgba(255, 200, 0, 0.4);
+  cursor: pointer;
+  border: none;
+}
+
+.claim-btn.small {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
 }
 
 @keyframes pulse {
@@ -366,13 +393,14 @@ function showFreezeInfo() {
 }
 
 .claimed-check {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   color: var(--color-primary);
 }
 
 .quest-reward {
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   color: var(--color-text-light);
+  white-space: nowrap;
 }
 
 /* Lessons Path - Duolingo style winding path */

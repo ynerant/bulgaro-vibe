@@ -1,3 +1,41 @@
+export const units = [
+  {
+    id: 'unit-1',
+    title: 'Les bases',
+    description: 'Alphabet, salutions et nombres',
+    icon: '🌱',
+    color: '#58cc02',
+    lessons: ['alphabet', 'greetings', 'numbers']
+  },
+  {
+    id: 'unit-2',
+    title: 'La vie quotidienne',
+    description: 'Famille, corps, émotions, nourriture',
+    icon: '🏠',
+    color: '#1cb0f6',
+    lessons: ['family', 'body', 'emotions', 'food']
+  },
+  {
+    id: 'unit-3',
+    title: 'En déplacement',
+    description: 'Verbes, couleurs, voyage, temps',
+    icon: '✈️',
+    color: '#ff9600',
+    lessons: ['verbs', 'colors', 'travel', 'time']
+  }
+]
+
+export const cosmetics = [
+  { id: 'theme-ocean', name: 'Thème Océan', type: 'theme', price: 100, icon: '🌊', description: 'Change les couleurs de l\'app en bleu océan' },
+  { id: 'theme-sunset', name: 'Thème Coucher de soleil', type: 'theme', price: 100, icon: '🌅', description: 'Couleurs chaudes et orangées' },
+  { id: 'theme-forest', name: 'Thème Forêt', type: 'theme', price: 100, icon: '🌲', description: 'Verts naturels et apaisants' },
+  { id: 'frame-gold', name: 'Cadre doré', type: 'frame', price: 50, icon: '🏆', description: 'Un cadre doré pour ton avatar' },
+  { id: 'frame-neon', name: 'Cadre néon', type: 'frame', price: 50, icon: '💡', description: 'Un cadre lumineux néon' },
+  { id: 'mascot-owl', name: 'Mascote hibou', type: 'mascot', price: 200, icon: '🦉', description: 'Un hibou sage pour t\'accompagner' },
+  { id: 'mascot-robot', name: 'Mascote robot', type: 'mascot', price: 200, icon: '🤖', description: 'Un robot futuriste' },
+  { id: 'mascot-dragon', name: 'Mascote dragon', type: 'mascot', price: 200, icon: '🐉', description: 'Un dragon bulgare légendaire' }
+]
+
 export const lessons = [
   {
     id: 'alphabet',
