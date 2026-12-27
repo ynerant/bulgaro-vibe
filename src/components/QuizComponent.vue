@@ -1,19 +1,19 @@
 <template>
   <div class="quiz-component">
-    <!-- Choice exercises -->
+    <!-- Choice exercises (options shuffled) -->
     <div v-if="exercise.type === 'choice'" class="options-grid layout-choice">
       <div
-        v-for="(option, index) in exercise.options"
+        v-for="(option, index) in shuffledOptions"
         :key="index"
         class="option-btn"
         :class="{
           selected: selectedIndex === index,
-          correct: showResult && index === exercise.correct,
-          wrong: showResult && selectedIndex === index && index !== exercise.correct
+          correct: showResult && option.isCorrect,
+          wrong: showResult && selectedIndex === index && !option.isCorrect
         }"
         @click="selectOption(index, option)"
       >
-        <span class="option-text">{{ option }}</span>
+        <span class="option-text">{{ option.text }}</span>
       </div>
     </div>
 
@@ -72,7 +72,7 @@
         </div>
         <div class="match-column">
           <div
-            v-for="(item, i) in exercise.right"
+            v-for="(item, i) in shuffledRight"
             :key="'R' + i"
             class="match-item"
             :class="{ selected: selectedRight === i, matched: matchedRight.includes(i) }"
@@ -96,22 +96,22 @@
       </button>
       <div class="options-grid layout-choice">
         <div
-          v-for="(option, index) in exercise.options"
+          v-for="(option, index) in shuffledOptions"
           :key="index"
           class="option-btn"
           :class="{
             selected: selectedIndex === index,
-            correct: showResult && index === exercise.correct,
-            wrong: showResult && selectedIndex === index && index !== exercise.correct
+            correct: showResult && option.isCorrect,
+            wrong: showResult && selectedIndex === index && !option.isCorrect
           }"
           @click="selectOption(index, option)"
         >
-          {{ option }}
+          {{ option.text }}
         </div>
       </div>
     </div>
 
-    <!-- Word ordering exercise -->
+    <!-- Word ordering exercise (with trap words) -->
     <div v-else-if="exercise.type === 'order'" class="order-container">
       <div class="order-prompt">{{ exercise.prompt }}</div>
       <div class="order-answer-area" :class="{ correct: showResult && isCorrect, wrong: showResult && !isCorrect }">
@@ -130,9 +130,10 @@
           v-for="(word, i) in availableWords"
           :key="'pool-' + i"
           class="order-word-btn"
+          :class="{ trap: word.trap }"
           @click="addWord(word, i)"
         >
-          {{ word }}
+          {{ word.text }}
         </div>
       </div>
       <button
@@ -189,6 +190,20 @@ const matchedRight = ref([])
 const orderedWords = ref([])
 const availableWords = ref([])
 
+// Shuffled options for choice/listen exercises
+const shuffledOptions = ref([])
+// Shuffled right column for match exercises
+const shuffledRight = ref([])
+
+function shuffle(array) {
+  const arr = [...array]
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    [arr[i], arr[j]] = [arr[j], arr[i]]
+  }
+  return arr
+}
+
 function hasCyrillic(text) {
   return /[\u0400-\u04FF]/.test(text)
 }
@@ -210,6 +225,7 @@ function speakIfCyrillic(text) {
   }
 }
 
+// Initialize exercise state
 watch(() => props.exercise, (newEx) => {
   selectedIndex.value = null
   fillAnswer.value = ''
@@ -221,27 +237,49 @@ watch(() => props.exercise, (newEx) => {
   matchedRight.value = []
   orderedWords.value = []
   
-  if (newEx?.type === 'order') {
-    availableWords.value = [...newEx.words].sort(() => Math.random() - 0.5)
+  if (!newEx) return
+  
+  // Shuffle choice/listen options
+  if (newEx.type === 'choice' || newEx.type === 'listen') {
+    shuffledOptions.value = shuffle(
+      newEx.options.map((text, i) => ({
+        text,
+        isCorrect: i === newEx.correct
+      }))
+    )
   }
   
-  if (newEx && hasCyrillic(newEx.prompt)) {
+  // Shuffle match right column
+  if (newEx.type === 'match') {
+    shuffledRight.value = shuffle(newEx.right)
+  }
+  
+  // Order exercise: combine correct words + trap words, then shuffle
+  if (newEx.type === 'order') {
+    const correctWords = newEx.words.map(w => ({ text: w, trap: false }))
+    const trapWords = (newEx.traps || []).map(w => ({ text: w, trap: true }))
+    availableWords.value = shuffle([...correctWords, ...trapWords])
+  }
+  
+  // Auto-speak Bulgarian text in prompt
+  if (hasCyrillic(newEx.prompt)) {
     setTimeout(() => speakText(extractCyrillic(newEx.prompt)), 300)
   }
-  if (newEx?.type === 'listen') {
+  if (newEx.type === 'listen') {
     setTimeout(() => playAudio(), 500)
   }
 }, { immediate: true })
 
-function selectOption(index, optionText) {
+// Choice / Listen — click selects AND speaks if Cyrillic
+function selectOption(index, option) {
   if (showResult.value) return
   hapticTap()
   playTap()
-  if (hasCyrillic(optionText)) {
-    speakText(extractCyrillic(optionText))
+  if (hasCyrillic(option.text)) {
+    speakText(extractCyrillic(option.text))
   }
   selectedIndex.value = index
-  isCorrect.value = index === props.exercise.correct
+  isCorrect.value = option.isCorrect
   showResult.value = true
   if (isCorrect.value) {
     hapticSuccess()
@@ -252,6 +290,7 @@ function selectOption(index, optionText) {
   }
 }
 
+// Fill — keyboard integration
 function insertChar(char) {
   fillAnswer.value += char
   if (fillInput.value) fillInput.value.focus()
@@ -290,6 +329,7 @@ function checkFillAnswer() {
   }
 }
 
+// Match — click selects AND speaks if Cyrillic
 function selectLeft(i, text) {
   if (showResult.value || matchedLeft.value.includes(i)) return
   hapticTap()
@@ -309,8 +349,9 @@ function selectRight(i, text) {
 function tryMatch() {
   if (selectedLeft.value === null || selectedRight.value === null) return
   const left = props.exercise.left[selectedLeft.value]
-  const right = props.exercise.right[selectedRight.value]
-  if (left.pair === right.pair) {
+  const rightItem = shuffledRight.value[selectedRight.value]
+  const right = props.exercise.right.find(r => r.text === rightItem.text && r.pair === rightItem.pair)
+  if (left.pair === right?.pair) {
     matchedLeft.value.push(selectedLeft.value)
     matchedRight.value.push(selectedRight.value)
     playCorrect()
@@ -338,25 +379,31 @@ function checkMatch() {
   }
 }
 
+// Listen
 function playAudio() {
   if (props.exercise?.audioText) {
     speakText(props.exercise.audioText)
   }
 }
 
-function addWord(word, poolIndex) {
+// Order
+function addWord(wordObj, poolIndex) {
   if (showResult.value) return
   hapticTap()
   playTap()
-  if (hasCyrillic(word)) speakText(word)
-  orderedWords.value.push(word)
+  if (hasCyrillic(wordObj.text)) speakText(wordObj.text)
+  orderedWords.value.push(wordObj.text)
   availableWords.value.splice(poolIndex, 1)
 }
 
 function removeWord(index) {
   if (showResult.value) return
   const word = orderedWords.value.splice(index, 1)[0]
-  availableWords.value.push(word)
+  // Find the original word object to put back
+  const original = props.exercise.words.includes(word)
+    ? { text: word, trap: false }
+    : { text: word, trap: true }
+  availableWords.value.push(original)
 }
 
 function checkOrder() {
@@ -732,6 +779,10 @@ function continueNext() {
 
 .order-word-btn:hover {
   border-color: var(--color-secondary);
+}
+
+.order-word-btn.trap {
+  border-style: dashed;
 }
 
 .feedback {
