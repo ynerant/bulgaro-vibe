@@ -1,6 +1,7 @@
 <template>
   <div class="quiz-component">
-    <div class="options-grid" :class="`layout-${exercise.type}`">
+    <!-- Choice exercises -->
+    <div v-if="exercise.type === 'choice'" class="options-grid layout-choice">
       <button
         v-for="(option, index) in exercise.options"
         :key="index"
@@ -17,6 +18,35 @@
       </button>
     </div>
 
+    <!-- Fill-in-the-blank exercises -->
+    <div v-else-if="exercise.type === 'fill'" class="fill-container">
+      <div class="fill-prompt">{{ exercise.prompt }}</div>
+      <div class="fill-hint" v-if="exercise.hint">💡 {{ exercise.hint }}</div>
+      <input
+        v-model="fillAnswer"
+        type="text"
+        class="fill-input"
+        :class="{ correct: showResult && isCorrect, wrong: showResult && !isCorrect }"
+        :disabled="showResult"
+        :placeholder="exercise.placeholder || 'Votre réponse...'"
+        @keyup.enter="checkFillAnswer"
+        autocapitalize="off"
+        autocomplete="off"
+      />
+      <div v-if="showResult && !isCorrect" class="correct-answer">
+        Réponse attendue : <strong>{{ exercise.answer }}</strong>
+      </div>
+      <button
+        v-if="!showResult"
+        class="btn-check"
+        @click="checkFillAnswer"
+        :disabled="!fillAnswer.trim()"
+      >
+        Vérifier
+      </button>
+    </div>
+
+    <!-- Feedback -->
     <div v-if="showResult" class="feedback" :class="{ correct: isCorrect, wrong: !isCorrect }">
       <div class="feedback-icon">{{ isCorrect ? '✓' : '✗' }}</div>
       <div class="feedback-text">
@@ -41,11 +71,13 @@ const props = defineProps({
 const emit = defineEmits(['answer'])
 
 const selectedIndex = ref(null)
+const fillAnswer = ref('')
 const showResult = ref(false)
 const isCorrect = ref(false)
 
 watch(() => props.exercise, () => {
   selectedIndex.value = null
+  fillAnswer.value = ''
   showResult.value = false
   isCorrect.value = false
 })
@@ -54,6 +86,19 @@ function selectOption(index) {
   if (showResult.value) return
   selectedIndex.value = index
   isCorrect.value = index === props.exercise.correct
+  showResult.value = true
+}
+
+function checkFillAnswer() {
+  if (showResult.value || !fillAnswer.value.trim()) return
+  const userAnswer = fillAnswer.value.trim().toLowerCase()
+  const correctAnswer = props.exercise.answer.toLowerCase()
+  // Also accept transliteration
+  const accepted = [correctAnswer]
+  if (props.exercise.accepted) {
+    accepted.push(...props.exercise.accepted.map(a => a.toLowerCase()))
+  }
+  isCorrect.value = accepted.includes(userAnswer)
   showResult.value = true
 }
 
@@ -80,7 +125,7 @@ function continueNext() {
 }
 
 .option-btn {
-  background: var(--color-bg);
+  background: var(--color-card);
   border: 2px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 1.25rem;
@@ -88,11 +133,12 @@ function continueNext() {
   text-align: left;
   transition: all 0.15s;
   box-shadow: 0 2px 0 var(--color-border);
+  color: var(--color-text);
 }
 
 .option-btn:hover:not(:disabled) {
   border-color: var(--color-secondary);
-  background: #f0f8ff;
+  background: var(--color-bg-alt);
 }
 
 .option-btn:active:not(:disabled) {
@@ -102,7 +148,7 @@ function continueNext() {
 
 .option-btn.selected {
   border-color: var(--color-secondary);
-  background: #e8f4fd;
+  background: var(--color-bg-alt);
 }
 
 .option-btn.correct {
@@ -117,10 +163,107 @@ function continueNext() {
   color: var(--color-danger);
 }
 
+:root[data-theme='dark'] .option-btn.correct {
+  background: #1a3a1a;
+}
+
+:root[data-theme='dark'] .option-btn.wrong {
+  background: #3a1a1a;
+}
+
 .option-btn:disabled {
   cursor: default;
 }
 
+/* Fill-in-the-blank styles */
+.fill-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.fill-prompt {
+  font-size: 1.1rem;
+  color: var(--color-text);
+}
+
+.fill-hint {
+  font-size: 0.9rem;
+  color: var(--color-text-light);
+  background: var(--color-bg-alt);
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+}
+
+.fill-input {
+  width: 100%;
+  padding: 1rem;
+  font-size: 1.1rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-text);
+  transition: border-color 0.2s;
+}
+
+.fill-input:focus {
+  outline: none;
+  border-color: var(--color-secondary);
+}
+
+.fill-input.correct {
+  border-color: var(--color-primary);
+  background: #f0fff0;
+}
+
+.fill-input.wrong {
+  border-color: var(--color-danger);
+  background: #fff0f0;
+}
+
+:root[data-theme='dark'] .fill-input.correct {
+  background: #1a3a1a;
+}
+
+:root[data-theme='dark'] .fill-input.wrong {
+  background: #3a1a1a;
+}
+
+.correct-answer {
+  font-size: 0.9rem;
+  color: var(--color-text-light);
+  padding: 0.5rem;
+}
+
+.correct-answer strong {
+  color: var(--color-primary);
+}
+
+.btn-check {
+  background: var(--color-secondary);
+  color: white;
+  padding: 1rem 2rem;
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 0 var(--color-secondary-dark);
+  transition: all 0.1s;
+  align-self: flex-start;
+}
+
+.btn-check:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--color-secondary-dark);
+}
+
+.btn-check:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Feedback */
 .feedback {
   display: flex;
   align-items: center;
@@ -138,6 +281,14 @@ function continueNext() {
 .feedback.wrong {
   background: #fff0f0;
   border: 2px solid var(--color-danger);
+}
+
+:root[data-theme='dark'] .feedback.correct {
+  background: #1a3a1a;
+}
+
+:root[data-theme='dark'] .feedback.wrong {
+  background: #3a1a1a;
 }
 
 .feedback-icon {

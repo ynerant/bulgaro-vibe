@@ -20,6 +20,11 @@ const router = createRouter({
       component: () => import('../views/Vocabulary.vue')
     },
     {
+      path: '/review',
+      name: 'review',
+      component: () => import('../views/Review.vue')
+    },
+    {
       path: '/profile',
       name: 'profile',
       component: () => import('../views/Profile.vue')

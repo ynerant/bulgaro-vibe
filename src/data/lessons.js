@@ -35,18 +35,12 @@ export const lessons = [
         explanation: 'L\'alphabet bulgare compte 30 lettres.'
       },
       {
-        type: 'choice',
-        prompt: 'Quelle lettre prononce-t-on "cha" ?',
-        options: ['Ш', 'Щ', 'Ч', 'Ж'],
-        correct: 0,
-        explanation: 'Ш (cha) correspond au "ch" de "chat".'
-      },
-      {
-        type: 'choice',
-        prompt: 'Le son "j" se note comment en bulgare ?',
-        options: ['Ж', 'З', 'Й', 'Ш'],
-        correct: 0,
-        explanation: 'Ж (jè) correspond au son "j".'
+        type: 'fill',
+        prompt: 'Écris en cyrillique la lettre "Б" (b) :',
+        answer: 'б',
+        accepted: ['Б'],
+        hint: 'C\'est la deuxième lettre de l\'alphabet',
+        explanation: 'Б (bè) est la deuxième lettre, prononcé "b".'
       }
     ]
   },
@@ -79,17 +73,19 @@ export const lessons = [
         explanation: '"Благодаря" (Blagodarya) signifie Merci.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "Oui" en bulgare ?',
-        options: ['Да (Da)', 'Не (Ne)', 'Може (Može)', 'Сигурно (Sigurno)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "Oui" en bulgare ? (en cyrillique)',
+        answer: 'Да',
+        accepted: ['да'],
+        hint: 'Commence par Д',
         explanation: '"Да" (Da) signifie Oui.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "Non" en bulgare ?',
-        options: ['Не (Ne)', 'Да (Da)', 'Моля (Molya)', 'Благодаря (Blagodarya)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "Non" en bulgare ? (en cyrillique)',
+        answer: 'Не',
+        accepted: ['не'],
+        hint: 'Commence par Н',
         explanation: '"Не" (Ne) signifie Non.'
       },
       {
@@ -123,24 +119,19 @@ export const lessons = [
         explanation: '"Две" (Dve) signifie deux.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "trois" en bulgare ?',
-        options: ['Три (Tri)', 'Четири (Chetiri)', 'Пет (Pet)', 'Седем (Sедем)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "trois" en bulgare ? (en cyrillique)',
+        answer: 'Три',
+        accepted: ['три'],
+        hint: 'Commence par Т',
         explanation: '"Три" (Tri) signifie trois.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "quatre" en bulgare ?',
-        options: ['Четири (Chetiri)', 'Пет (Pet)', 'Шест (Shest)', 'Седем (Sедем)'],
-        correct: 0,
-        explanation: '"Четири" (Chetiri) signifie quatre.'
-      },
-      {
-        type: 'choice',
-        prompt: 'Comment dit-on "cinq" en bulgare ?',
-        options: ['Пет (Pet)', 'Шест (Shest)', 'Седем (Sедем)', 'Осем (Osom)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "cinq" en bulgare ? (en cyrillique)',
+        answer: 'Пет',
+        accepted: ['пет'],
+        hint: 'Commence par П',
         explanation: '"Пет" (Pet) signifie cinq.'
       },
       {
@@ -171,20 +162,22 @@ export const lessons = [
         prompt: 'Comment dit-on "père" en bulgare ?',
         options: ['Баща (Bacshta)', 'Майка (Maika)', 'Син (Syn)', 'Дъщеря (Dastcherya)'],
         correct: 0,
-        explanation: '"Баща" (Bacshta) signifie père.'
+        explanation: '" Баща" (Bacshta) signifie père.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "frère" en bulgare ?',
-        options: ['Брат (Brat)', 'Сестра (Sestra)', 'Баба (Baba)', 'Дядо (Dyado)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "frère" en bulgare ? (en cyrillique)',
+        answer: 'Брат',
+        accepted: ['брат'],
+        hint: 'Commence par Б',
         explanation: '"Брат" (Brat) signifie frère.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "sœur" en bulgare ?',
-        options: ['Сестра (Sestra)', 'Брат (Brat)', 'Майка (Maika)', 'Баща (Bacshta)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "sœur" en bulgare ? (en cyrillique)',
+        answer: 'Сестра',
+        accepted: ['сестра'],
+        hint: 'Commence par С',
         explanation: '"Сестра" (Sestra) signifie sœur.'
       },
       {
@@ -193,13 +186,98 @@ export const lessons = [
         options: ['Син (Syn)', 'Дъщеря (Dastcherya)', 'Брат (Brat)', 'Сестра (Sestra)'],
         correct: 0,
         explanation: '"Син" (Syn) signifie fils.'
+      }
+    ]
+  },
+  {
+    id: 'verbs',
+    title: 'Verbes essentiels',
+    description: 'Les verbes les plus utilisés au présent',
+    icon: '🏃',
+    color: '#ff6b6b',
+    exercises: [
+      {
+        type: 'choice',
+        prompt: 'Comment dit-on "être" en bulgare ?',
+        options: ['Съм (Sъm)', 'Имам (Imam)', 'Отивам (Otivam)', 'Виждам (Vijdam)'],
+        correct: 0,
+        explanation: '"Съм" (Sъm) est la forme "je suis" du verbe être.'
       },
       {
         type: 'choice',
-        prompt: 'Comment dit-on "fille" en bulgare ?',
-        options: ['Дъщеря (Dastcherya)', 'Син (Syn)', 'Сестра (Sestra)', 'Брат (Brat)'],
+        prompt: 'Comment dit-on "avoir" en bulgare ?',
+        options: ['Имам (Imam)', 'Съм (Sъm)', 'Знам (Znam)', 'Мога (Moga)'],
         correct: 0,
-        explanation: '"Дъщеря" (Dastcherya) signifie fille.'
+        explanation: '"Имам" (Imam) signifie "j\'ai".'
+      },
+      {
+        type: 'fill',
+        prompt: 'Comment dit-on "je sais" en bulgare ? (en cyrillique)',
+        answer: 'Знам',
+        accepted: ['znam'],
+        hint: 'Verbe "savoir", première personne',
+        explanation: '"Знам" (Znam) signifie "je sais".'
+      },
+      {
+        type: 'fill',
+        prompt: 'Comment dit-on "je peux" en bulgare ? (en cyrillique)',
+        answer: 'Мога',
+        accepted: ['moga'],
+        hint: 'Verbe "pouvoir", première personne',
+        explanation: '"Мога" (Moga) signifie "je peux".'
+      },
+      {
+        type: 'choice',
+        prompt: 'Comment dit-on "je veux" en bulgare ?',
+        options: ['Искам (Iskam)', 'Обичам (Obicham)', 'Трябва (Tryabva)', 'Мога (Moga)'],
+        correct: 0,
+        explanation: '"Искам" (Iskam) signifie "je veux".'
+      }
+    ]
+  },
+  {
+    id: 'colors',
+    title: 'Les couleurs',
+    description: 'Décrivez ce qui vous entoure',
+    icon: '🎨',
+    color: '#9b59b6',
+    exercises: [
+      {
+        type: 'choice',
+        prompt: 'Comment dit-on "rouge" en bulgare ?',
+        options: ['Червено (Cherveno)', 'Синьо (Sinyo)', 'Зелено (Zeleno)', 'Жълто (Zhãlto)'],
+        correct: 0,
+        explanation: '"Червено" (Cherveno) signifie rouge.'
+      },
+      {
+        type: 'choice',
+        prompt: 'Comment dit-on "bleu" en bulgare ?',
+        options: ['Синьо (Sinyo)', 'Червено (Cherveno)', 'Зелено (Zeleno)', 'Бяло (Byalo)'],
+        correct: 0,
+        explanation: '"Синьо" (Sinyo) signifie bleu.'
+      },
+      {
+        type: 'fill',
+        prompt: 'Comment dit-on "vert" en bulgare ? (en cyrillique)',
+        answer: 'Зелено',
+        accepted: ['зелено'],
+        hint: 'Commence par З',
+        explanation: '"Зелено" (Zeleno) signifie vert.'
+      },
+      {
+        type: 'fill',
+        prompt: 'Comment dit-on "blanc" en bulgare ? (en cyrillique)',
+        answer: 'Бяло',
+        accepted: ['бяло'],
+        hint: 'Commence par Б',
+        explanation: '"Бяло" (Byalo) signifie blanc.'
+      },
+      {
+        type: 'choice',
+        prompt: 'Comment dit-on "noir" en bulgare ?',
+        options: ['Черно (Chernо)', 'Сиво (Sivo)', 'Кафяво (Kafyavo)', 'Оранжево (Orangevo)'],
+        correct: 0,
+        explanation: '"Черно" (Chernо) signifie noir.'
       }
     ]
   },
@@ -218,36 +296,24 @@ export const lessons = [
         explanation: '"Хляб" (Hlyab) signifie pain.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "eau" en bulgare ?',
-        options: ['Вода (Voda)', 'Хляб (Hlyab)', 'Мляко (Mlyako)', 'Кафе (Kafe)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "eau" en bulgare ? (en cyrillique)',
+        answer: 'Вода',
+        accepted: ['вода'],
+        hint: 'Commence par В',
         explanation: '"Вода" (Voda) signifie eau.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "lait" en bulgare ?',
-        options: ['Мляко (Mlyako)', 'Вода (Voda)', 'Сок (Sok)', 'Вино (Vino)'],
-        correct: 0,
-        explanation: '"Мляко" (Mlyako) signifie lait.'
-      },
-      {
-        type: 'choice',
-        prompt: 'Comment dit-on "fromage" en bulgare ?',
-        options: ['Сирене (Sirene)', 'Хляб (Hlyab)', 'Мляко (Mlyako)', 'Яйца (Yaytsa)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "fromage" en bulgare ? (en cyrillique)',
+        answer: 'Сирене',
+        accepted: ['сирене'],
+        hint: 'Commence par С',
         explanation: '"Сирене" (Sirene) signifie fromage.'
       },
       {
         type: 'choice',
-        prompt: 'Comment dit-on "poulet" en bulgare ?',
-        options: ['Пиле (Pile)', 'Говеждо (Govezhdo)', 'Риба (Riba)', 'Картофи (Kartofi)'],
-        correct: 0,
-        explanation: '"Пиле" (Pile) signifie poulet.'
-      },
-      {
-        type: 'choice',
-        prompt: 'Comment dit-on "addition" en bulgare ?',
+        prompt: 'Comment dit-on "l\'addition" en bulgare ?',
         options: ['Сметката (Smetkata)', 'Меню (Menu)', 'Порция (Portsiya)', 'Салата (Salata)'],
         correct: 0,
         explanation: '"Сметката" (Smetkata) signifie l\'addition.'
@@ -269,32 +335,20 @@ export const lessons = [
         explanation: '"Гара" (Gara) signifie gare.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "aéroport" en bulgare ?',
-        options: ['Летище (Letishte)', 'Гара (Gara)', 'Пристанище (Pristanishte)', 'Автогара (Avtogara)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "aéroport" en bulgare ? (en cyrillique)',
+        answer: 'Летище',
+        accepted: ['летище'],
+        hint: 'Commence par Л',
         explanation: '"Летище" (Letishte) signifie aéroport.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "hôtel" en bulgare ?',
-        options: ['Хотел (Hotel)', 'Гара (Gara)', 'Летище (Letishte)', 'Ресторант (Restorant)'],
-        correct: 0,
-        explanation: '"Хотел" (Hotel) signifie hôtel.'
-      },
-      {
-        type: 'choice',
-        prompt: 'Comment dit-on "billet" en bulgare ?',
-        options: ['Билет (Bilet)', 'Паспорт (Pasport)', 'Виза (Viza)', 'Багаж (Bagazh)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "billet" en bulgare ? (en cyrillique)',
+        answer: 'Билет',
+        accepted: ['билет'],
+        hint: 'Commence par Б',
         explanation: '"Билет" (Bilet) signifie billet.'
-      },
-      {
-        type: 'choice',
-        prompt: 'Comment dit-on "passage/piéton" en bulgare ?',
-        options: ['Пешеходна пътека (Peshehodna puteka)', 'Шосе (Shose)', 'Улица (Ulitsa)', 'Площад (Ploshtad)'],
-        correct: 0,
-        explanation: '"Пешеходна пътека" signifie passage piéton.'
       },
       {
         type: 'choice',
@@ -320,31 +374,19 @@ export const lessons = [
         explanation: '"Понеделник" (Ponedelnik) signifie lundi.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "mardi" en bulgare ?',
-        options: ['Вторник (Vtornik)', 'Сряда (Sryada)', 'Четвъртък (Chetvartak)', 'Петък (Petak)'],
-        correct: 0,
-        explanation: '"Вторник" (Vtornik) signifie mardi.'
-      },
-      {
-        type: 'choice',
-        prompt: 'Comment dit-on "mercredi" en bulgare ?',
-        options: ['Сряда (Sryada)', 'Четвъртък (Chetvartak)', 'Петък (Petak)', 'Събота (Sabota)'],
-        correct: 0,
-        explanation: '"Сряда" (Sryada) signifie mercredi.'
-      },
-      {
-        type: 'choice',
-        prompt: 'Comment dit-on "aujourd\'hui" en bulgare ?',
-        options: ['Днес (Dnes)', 'Утре (Utre)', 'Вчера (Vchera)', 'Вечер (Vechер)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "aujourd\'hui" en bulgare ? (en cyrillique)',
+        answer: 'Днес',
+        accepted: ['днес'],
+        hint: 'Commence par Д',
         explanation: '"Днес" (Dnes) signifie aujourd\'hui.'
       },
       {
-        type: 'choice',
-        prompt: 'Comment dit-on "demain" en bulgare ?',
-        options: ['Утре (Utre)', 'Днес (Dnes)', 'Вчера (Vchera)', 'Винаги (Vinagi)'],
-        correct: 0,
+        type: 'fill',
+        prompt: 'Comment dit-on "demain" en bulgare ? (en cyrillique)',
+        answer: 'Утре',
+        accepted: ['утре'],
+        hint: 'Commence par У',
         explanation: '"Утре" (Utre) signifie demain.'
       },
       {

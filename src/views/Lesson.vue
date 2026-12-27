@@ -69,13 +69,17 @@ onMounted(() => {
 })
 
 function handleAnswer(isCorrect) {
+  const exercise = currentExercise.value
   if (isCorrect) {
     answeredCorrectly.value++
     xpEarned.value += 10
+    // Remove from review if previously marked
+    removeFromReview(exercise)
   } else {
     hearts.value--
+    // Add to review
+    addToReview(exercise)
     if (hearts.value <= 0) {
-      // Failed - could show a modal
       goBack()
       return
     }
@@ -90,6 +94,36 @@ function handleAnswer(isCorrect) {
     gamification.recordLessonComplete(perfect)
     progress.completeLesson(lesson.value.id, answeredCorrectly.value, lesson.value.exercises.length)
   }
+}
+
+function addToReview(exercise) {
+  const stored = localStorage.getItem('bulgaro_review')
+  let reviewWords = stored ? JSON.parse(stored) : []
+  const wordKey = exercise.prompt
+  const existing = reviewWords.find(w => w.key === wordKey)
+  if (existing) {
+    existing.errors++
+    existing.lastSeen = new Date().toISOString()
+  } else {
+    reviewWords.push({
+      key: wordKey,
+      bulgarian: exercise.answer || exercise.options?.[exercise.correct] || '',
+      transliteration: '',
+      french: exercise.prompt,
+      errors: 1,
+      lastSeen: new Date().toISOString()
+    })
+  }
+  localStorage.setItem('bulgaro_review', JSON.stringify(reviewWords))
+}
+
+function removeFromReview(exercise) {
+  const stored = localStorage.getItem('bulgaro_review')
+  if (!stored) return
+  let reviewWords = JSON.parse(stored)
+  const wordKey = exercise.prompt
+  reviewWords = reviewWords.filter(w => w.key !== wordKey)
+  localStorage.setItem('bulgaro_review', JSON.stringify(reviewWords))
 }
 
 function goBack() {
