@@ -41,6 +41,10 @@
         <span class="nav-icon">🏠</span>
         <span>Accueil</span>
       </RouterLink>
+      <RouterLink to="/vocabulary" class="nav-item" active-class="active">
+        <span class="nav-icon">📖</span>
+        <span>Dico</span>
+      </RouterLink>
       <RouterLink to="/profile" class="nav-item" active-class="active">
         <span class="nav-icon">👤</span>
         <span>Profil</span>
