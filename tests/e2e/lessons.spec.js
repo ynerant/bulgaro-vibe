@@ -9,6 +9,10 @@ test('a complete lesson works through every exercise type', async ({ page }) => 
 
   for (const exercise of lesson.exercises) {
     await expect(page.locator('.exercise-container')).toBeVisible()
+    if (exercise.type === 'match') {
+      await expect(page.locator('.match-column').nth(0).locator('.match-item')).toHaveCount(4)
+      await expect(page.locator('.match-column').nth(1).locator('.match-item')).toHaveCount(4)
+    }
     await answerCurrentExercise(page, exercise)
   }
 

@@ -40,7 +40,7 @@ npx playwright install --with-deps chromium
 - 4 unités et 18 leçons.
 - 12 exercices par leçon.
 - Les types `choice`, `match`, `listen` et `order`.
-- Des associations de 3 à 4 paires et des mots piégeux (`traps`) pour les compositions.
+- Des associations de 4 paires et des mots piégeux (`traps`) pour les compositions.
 - Les cosmétiques dans le même fichier.
 
 `src/components/QuizComponent.vue` gère l’affichage et le mélange des options. `src/components/CyrillicKeyboard.vue` est disponible pour les réponses à saisir, même si les leçons actuelles privilégient les choix et les associations.
