@@ -12,8 +12,15 @@
       </header>
 
       <main class="lesson-main">
+        <div v-if="locked" class="completion-screen locked-screen">
+          <div class="completion-icon">🔒</div>
+          <h2>Leçon verrouillée</h2>
+          <p>Termine la leçon précédente pour débloquer celle-ci.</p>
+          <button class="btn-primary" @click="goBack">Retour au parcours</button>
+        </div>
+
         <!-- Error state -->
-        <div v-if="loadError" class="load-error">
+        <div v-else-if="loadError" class="load-error">
           <p>❌ Erreur</p>
           <p class="error-detail">{{ loadError }}</p>
           <button class="btn-primary" @click="goBack">Retour</button>
@@ -85,6 +92,7 @@ const lessonComplete = ref(false)
 const outOfLives = ref(false)
 const loadError = ref(null)
 const hadMistakes = ref(false)
+const locked = ref(false)
 
 const maxHearts = lives.maxHearts
 
@@ -110,10 +118,15 @@ const progressPercent = computed(() => {
 
 onMounted(() => {
   try {
+    progress.loadFromStorage()
     const lessonId = route.params.id
     lesson.value = lessons.find(l => l.id === lessonId)
     if (!lesson.value) {
       loadError.value = `Leçon "${lessonId}" introuvable`
+      return
+    }
+    if (!progress.isLessonUnlocked(lessonId)) {
+      locked.value = true
       return
     }
     if (!lesson.value.exercises || !Array.isArray(lesson.value.exercises)) {
@@ -368,6 +381,10 @@ function goBack() {
 
 .out-of-lives-screen h2 {
   color: var(--color-danger);
+}
+
+.locked-screen h2 {
+  color: var(--color-text);
 }
 
 .completion-stats {

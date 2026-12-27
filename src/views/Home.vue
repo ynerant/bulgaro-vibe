@@ -81,15 +81,24 @@
           >
             <div
               class="path-node"
-              :class="{ completed: getLessonProgress(lesson.id)?.completed, current: index === currentLessonIndex }"
+              :class="{
+                completed: getLessonProgress(lesson.id)?.completed,
+                current: index === currentLessonIndex && isLessonUnlocked(lesson.id),
+                locked: !isLessonUnlocked(lesson.id)
+              }"
               :style="{ '--node-color': lesson.color }"
               @click="startLesson(lesson.id)"
             >
               <div class="node-icon">{{ lesson.icon }}</div>
               <div class="node-label">{{ lesson.title }}</div>
-              <div v-if="getLessonProgress(lesson.id)?.completed" class="node-check">✓</div>
+              <div v-if="!isLessonUnlocked(lesson.id)" class="node-lock">🔒</div>
+              <div v-else-if="getLessonProgress(lesson.id)?.completed" class="node-check">✓</div>
             </div>
-            <div v-if="index < lessons.length - 1" class="path-connector"></div>
+            <div
+              v-if="index < lessons.length - 1"
+              class="path-connector"
+              :style="getConnectorStyle(index)"
+            ></div>
           </div>
         </div>
       </section>
@@ -132,6 +141,10 @@ const progress = useProgressStore()
 const cosmetics = useCosmeticsStore()
 const questsExpanded = ref(false)
 
+const PATH_STEP = 144
+const PATH_CONNECTOR_TOP = 82
+const PATH_VERTICAL_GAP = PATH_STEP - PATH_CONNECTOR_TOP
+
 onMounted(() => {
   gamification.loadFromStorage()
   progress.loadFromStorage()
@@ -143,9 +156,11 @@ const equippedMascot = computed(() => {
   return cosmeticsData.find(c => c.id === cosmetics.equippedMascot)
 })
 
-// Calculate the current lesson (first not completed)
+// Calculate the current lesson (first unlocked lesson not completed)
 const currentLessonIndex = computed(() => {
-  const idx = lessons.findIndex(l => !progress.isLessonCompleted(l.id))
+  const idx = lessons.findIndex(lesson =>
+    isLessonUnlocked(lesson.id) && !progress.isLessonCompleted(lesson.id)
+  )
   return idx === -1 ? lessons.length - 1 : idx
 })
 
@@ -155,11 +170,26 @@ function getOffset(index) {
   return pattern[index % pattern.length]
 }
 
+function isLessonUnlocked(lessonId) {
+  return progress.isLessonUnlocked(lessonId)
+}
+
+function getConnectorStyle(index) {
+  const deltaX = getOffset(index + 1) - getOffset(index)
+  const length = Math.sqrt(deltaX * deltaX + PATH_VERTICAL_GAP * PATH_VERTICAL_GAP)
+  const angle = Math.atan2(-deltaX, PATH_VERTICAL_GAP) * 180 / Math.PI
+  return {
+    '--connector-angle': `${angle}deg`,
+    '--connector-length': `${length}px`
+  }
+}
+
 function getLessonProgress(lessonId) {
   return progress.getLessonProgress(lessonId)
 }
 
 function startLesson(lessonId) {
+  if (!isLessonUnlocked(lessonId)) return
   hapticTap()
   router.push({ name: 'lesson', params: { id: lessonId } })
 }
@@ -432,19 +462,24 @@ function showFreezeInfo() {
   align-items: center;
   gap: 0;
   padding: 1rem 0;
+  max-width: 360px;
+  margin: 0 auto;
 }
 
 .path-node-wrapper {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  height: 144px;
   transform: translateX(var(--offset, 0));
   transition: transform 0.3s;
 }
 
 .path-node {
-  width: 80px;
-  height: 80px;
+  z-index: 1;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   background: var(--color-card);
   border: 4px solid var(--color-border);
@@ -458,9 +493,16 @@ function showFreezeInfo() {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-.path-node:hover {
+.path-node:hover:not(.locked) {
   transform: scale(1.1);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.path-node.locked {
+  cursor: not-allowed;
+  opacity: 0.55;
+  filter: grayscale(0.7);
+  box-shadow: none;
 }
 
 .path-node.current {
@@ -489,11 +531,31 @@ function showFreezeInfo() {
 
 .node-label {
   position: absolute;
-  bottom: -24px;
+  top: 84px;
+  z-index: 2;
+  padding: 2px 6px;
+  background: var(--color-bg-alt);
+  border-radius: 4px;
   font-size: 0.7rem;
   white-space: nowrap;
   color: var(--color-text-light);
   font-weight: 500;
+}
+
+.node-lock {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 3;
+  width: 26px;
+  height: 26px;
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
 }
 
 .node-check {
@@ -514,10 +576,17 @@ function showFreezeInfo() {
 }
 
 .path-connector {
+  position: absolute;
+  z-index: 0;
+  top: 82px;
+  left: 50%;
   width: 4px;
-  height: 30px;
+  height: var(--connector-length, 60px);
+  margin-left: -2px;
   background: var(--color-border);
-  margin: 8px 0;
+  border-radius: 2px;
+  transform: rotate(var(--connector-angle, 0deg));
+  transform-origin: top center;
 }
 
 /* Bottom nav */

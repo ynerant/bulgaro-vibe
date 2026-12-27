@@ -23,6 +23,9 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useProgressStore } from '../stores/progress'
+
+const progressStore = useProgressStore()
 
 const props = defineProps({
   lesson: {
@@ -38,9 +41,7 @@ const props = defineProps({
 const emit = defineEmits(['click'])
 
 const isUnlocked = computed(() => {
-  // First lesson always unlocked, others unlock sequentially
-  const lessonIndex = 0 // simplified: all unlocked for demo
-  return true
+  return progressStore.isLessonUnlocked(props.lesson.id)
 })
 
 function handleClick() {
