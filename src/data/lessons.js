@@ -32,6 +32,7 @@ export const lessons = [
         type: 'fill',
         prompt: 'Écris en cyrillique la lettre "Б" (b) :',
         answer: 'б',
+        transliteration: 'b',
         accepted: ['Б'],
         hint: 'C\'est la deuxième lettre de l\'alphabet',
         explanation: 'Б (bè) est la deuxième lettre, prononcé "b".'
@@ -76,8 +77,9 @@ export const lessons = [
       },
       {
         type: 'fill',
-        prompt: 'Comment dit-on "Merci" en bulgare ? (en cyrillique)',
+        prompt: 'Comment dit-on "Merci" en bulgare ?',
         answer: 'Благодаря',
+        transliteration: 'Blagodarya',
         accepted: ['благодаря', 'blagodarya'],
         hint: 'Commence par Б',
         explanation: '"Благодаря" (Blagodarya) signifie Merci.'
@@ -122,8 +124,9 @@ export const lessons = [
       },
       {
         type: 'fill',
-        prompt: 'Comment dit-on "cinq" en bulgare ? (en cyrillique)',
+        prompt: 'Comment dit-on "cinq" en bulgare ?',
         answer: 'Пет',
+        transliteration: 'Pet',
         accepted: ['пет', 'pet'],
         hint: 'Commence par П',
         explanation: '"Пет" (Pet) signifie cinq.'
@@ -171,8 +174,9 @@ export const lessons = [
       },
       {
         type: 'fill',
-        prompt: 'Comment dit-on "frère" en bulgare ? (en cyrillique)',
+        prompt: 'Comment dit-on "frère" en bulgare ?',
         answer: 'Брат',
+        transliteration: 'Brat',
         accepted: ['брат', 'brat'],
         hint: 'Commence par Б',
         explanation: '"Брат" (Brat) signifie frère.'
@@ -217,8 +221,9 @@ export const lessons = [
       },
       {
         type: 'fill',
-        prompt: 'Comment dit-on "je sais" en bulgare ? (en cyrillique)',
+        prompt: 'Comment dit-on "je sais" en bulgare ?',
         answer: 'Знам',
+        transliteration: 'Znam',
         accepted: ['znam'],
         hint: 'Verbe "savoir", première personne',
         explanation: '"Знам" (Znam) signifie "je sais".'
@@ -256,8 +261,9 @@ export const lessons = [
       },
       {
         type: 'fill',
-        prompt: 'Comment dit-on "œil" en bulgare ? (en cyrillique)',
+        prompt: 'Comment dit-on "œil" en bulgare ?',
         answer: 'Око',
+        transliteration: 'Oko',
         accepted: ['око', 'oko'],
         hint: 'Commence par О',
         explanation: '"Око" (Oko) signifie œil.'
@@ -341,8 +347,9 @@ export const lessons = [
       },
       {
         type: 'fill',
-        prompt: 'Comment dit-on "fromage" en bulgare ? (en cyrillique)',
+        prompt: 'Comment dit-on "fromage" en bulgare ?',
         answer: 'Сирене',
+        transliteration: 'Sirene',
         accepted: ['сирене', 'sirene'],
         hint: 'Commence par С',
         explanation: '"Сирене" (Sirene) signifie fromage.'
@@ -380,8 +387,9 @@ export const lessons = [
       },
       {
         type: 'fill',
-        prompt: 'Comment dit-on "blanc" en bulgare ? (en cyrillique)',
+        prompt: 'Comment dit-on "blanc" en bulgare ?',
         answer: 'Бяло',
+        transliteration: 'Byalo',
         accepted: ['бяло', 'byalo'],
         hint: 'Commence par Б',
         explanation: '"Бяло" (Byalo) signifie blanc.'
@@ -457,8 +465,9 @@ export const lessons = [
       },
       {
         type: 'fill',
-        prompt: 'Comment dit-on "aujourd\'hui" en bulgare ? (en cyrillique)',
+        prompt: 'Comment dit-on "aujourd\'hui" en bulgare ?',
         answer: 'Днес',
+        transliteration: 'Dnes',
         accepted: ['днес', 'dnes'],
         hint: 'Commence par Д',
         explanation: '"Днес" (Dnes) signifie aujourd\'hui.'
