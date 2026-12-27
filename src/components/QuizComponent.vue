@@ -11,34 +11,19 @@
           correct: showResult && index === exercise.correct,
           wrong: showResult && selectedIndex === index && index !== exercise.correct
         }"
-        @click="selectOption(index)"
+        @click="selectOption(index, option)"
       >
         <span class="option-text">{{ option }}</span>
-        <button
-          v-if="hasCyrillic(option)"
-          class="speak-btn"
-          @click.stop="speakText(extractCyrillic(option))"
-          title="Écouter"
-        >
-          🔊
-        </button>
       </div>
     </div>
 
     <!-- Fill-in-the-blank exercises -->
     <div v-else-if="exercise.type === 'fill'" class="fill-container">
-      <div class="fill-prompt">
+      <div class="fill-prompt" @click="speakIfCyrillic(exercise.prompt)">
         {{ exercise.prompt }}
-        <button
-          v-if="hasCyrillic(exercise.prompt)"
-          class="speak-btn inline"
-          @click="speakText(extractCyrillic(exercise.prompt))"
-          title="Écouter"
-        >
-          🔊
-        </button>
       </div>
       <div class="fill-hint" v-if="exercise.hint">💡 {{ exercise.hint }}</div>
+      <div class="fill-hint typing-hint">⌨️ Tu peux taper en cyrillique ou en latin</div>
       <input
         v-model="fillAnswer"
         type="text"
@@ -49,17 +34,16 @@
         @keyup.enter="checkFillAnswer"
         autocapitalize="off"
         autocomplete="off"
+        ref="fillInput"
+      />
+      <CyrillicKeyboard
+        v-if="!showResult"
+        @insert="insertChar"
+        @backspace="backspace"
       />
       <div v-if="showResult && !isCorrect" class="correct-answer">
         Réponse attendue : <strong>{{ exercise.answer }}</strong>
-        <button
-          v-if="hasCyrillic(exercise.answer)"
-          class="speak-btn inline"
-          @click="speakText(exercise.answer)"
-          title="Écouter"
-        >
-          🔊
-        </button>
+        <span class="translit-answer" v-if="exercise.transliteration">({{ exercise.transliteration }})</span>
       </div>
       <button
         v-if="!showResult"
@@ -81,14 +65,9 @@
             :key="'L' + i"
             class="match-item"
             :class="{ selected: selectedLeft === i, matched: matchedLeft.includes(i) }"
-            @click="selectLeft(i)"
+            @click="selectLeft(i, item.text)"
           >
             {{ item.text }}
-            <button
-              v-if="hasCyrillic(item.text)"
-              class="speak-btn tiny"
-              @click.stop="speakText(item.text)"
-            >🔊</button>
           </div>
         </div>
         <div class="match-column">
@@ -97,7 +76,7 @@
             :key="'R' + i"
             class="match-item"
             :class="{ selected: selectedRight === i, matched: matchedRight.includes(i) }"
-            @click="selectRight(i)"
+            @click="selectRight(i, item.text)"
           >
             {{ item.text }}
           </div>
@@ -116,7 +95,7 @@
         <span>Écouter</span>
       </button>
       <div class="options-grid layout-choice">
-        <button
+        <div
           v-for="(option, index) in exercise.options"
           :key="index"
           class="option-btn"
@@ -125,11 +104,10 @@
             correct: showResult && index === exercise.correct,
             wrong: showResult && selectedIndex === index && index !== exercise.correct
           }"
-          :disabled="showResult"
-          @click="selectOption(index)"
+          @click="selectOption(index, option)"
         >
           {{ option }}
-        </button>
+        </div>
       </div>
     </div>
 
@@ -148,15 +126,14 @@
         <span v-if="orderedWords.length === 0" class="order-placeholder">Touchez les mots pour construire la phrase</span>
       </div>
       <div class="order-words-pool">
-        <button
+        <div
           v-for="(word, i) in availableWords"
           :key="'pool-' + i"
           class="order-word-btn"
-          :disabled="showResult"
           @click="addWord(word, i)"
         >
           {{ word }}
-        </button>
+        </div>
       </div>
       <button
         v-if="!showResult && orderedWords.length > 0"
@@ -187,6 +164,7 @@ import { ref, watch, computed } from 'vue'
 import { hapticSuccess, hapticError, hapticTap } from '../utils/haptics'
 import { playCorrect, playIncorrect, playTap } from '../utils/sounds'
 import { speakBulgarian, isTtsAvailable } from '../utils/tts'
+import CyrillicKeyboard from './CyrillicKeyboard.vue'
 
 const props = defineProps({
   exercise: {
@@ -197,23 +175,20 @@ const props = defineProps({
 
 const emit = defineEmits(['answer'])
 
-// Choice & fill state
 const selectedIndex = ref(null)
 const fillAnswer = ref('')
 const showResult = ref(false)
 const isCorrect = ref(false)
+const fillInput = ref(null)
 
-// Match state
 const selectedLeft = ref(null)
 const selectedRight = ref(null)
 const matchedLeft = ref([])
 const matchedRight = ref([])
 
-// Order state
 const orderedWords = ref([])
 const availableWords = ref([])
 
-// Cyrillic detection
 function hasCyrillic(text) {
   return /[\u0400-\u04FF]/.test(text)
 }
@@ -224,12 +199,17 @@ function extractCyrillic(text) {
 }
 
 function speakText(text) {
-  if (isTtsAvailable()) {
+  if (isTtsAvailable() && hasCyrillic(text)) {
     speakBulgarian(text)
   }
 }
 
-// Initialize exercise state
+function speakIfCyrillic(text) {
+  if (hasCyrillic(text)) {
+    speakText(text)
+  }
+}
+
 watch(() => props.exercise, (newEx) => {
   selectedIndex.value = null
   fillAnswer.value = ''
@@ -242,11 +222,9 @@ watch(() => props.exercise, (newEx) => {
   orderedWords.value = []
   
   if (newEx?.type === 'order') {
-    // Shuffle words for the pool
     availableWords.value = [...newEx.words].sort(() => Math.random() - 0.5)
   }
   
-  // Auto-speak Bulgarian text
   if (newEx && hasCyrillic(newEx.prompt)) {
     setTimeout(() => speakText(extractCyrillic(newEx.prompt)), 300)
   }
@@ -255,11 +233,13 @@ watch(() => props.exercise, (newEx) => {
   }
 }, { immediate: true })
 
-// Choice
-function selectOption(index) {
+function selectOption(index, optionText) {
   if (showResult.value) return
   hapticTap()
   playTap()
+  if (hasCyrillic(optionText)) {
+    speakText(extractCyrillic(optionText))
+  }
   selectedIndex.value = index
   isCorrect.value = index === props.exercise.correct
   showResult.value = true
@@ -272,16 +252,32 @@ function selectOption(index) {
   }
 }
 
-// Fill
+function insertChar(char) {
+  fillAnswer.value += char
+  if (fillInput.value) fillInput.value.focus()
+}
+
+function backspace() {
+  fillAnswer.value = fillAnswer.value.slice(0, -1)
+  if (fillInput.value) fillInput.value.focus()
+}
+
+function normalizeAnswer(str) {
+  return str.trim().toLowerCase()
+}
+
 function checkFillAnswer() {
   if (showResult.value || !fillAnswer.value.trim()) return
   hapticTap()
   playTap()
-  const userAnswer = fillAnswer.value.trim().toLowerCase()
-  const correctAnswer = props.exercise.answer.toLowerCase()
+  const userAnswer = normalizeAnswer(fillAnswer.value)
+  const correctAnswer = normalizeAnswer(props.exercise.answer)
   const accepted = [correctAnswer]
   if (props.exercise.accepted) {
-    accepted.push(...props.exercise.accepted.map(a => a.toLowerCase()))
+    accepted.push(...props.exercise.accepted.map(a => normalizeAnswer(a)))
+  }
+  if (props.exercise.transliteration) {
+    accepted.push(normalizeAnswer(props.exercise.transliteration))
   }
   isCorrect.value = accepted.includes(userAnswer)
   showResult.value = true
@@ -294,17 +290,18 @@ function checkFillAnswer() {
   }
 }
 
-// Match
-function selectLeft(i) {
+function selectLeft(i, text) {
   if (showResult.value || matchedLeft.value.includes(i)) return
   hapticTap()
+  if (hasCyrillic(text)) speakText(text)
   selectedLeft.value = selectedLeft.value === i ? null : i
   tryMatch()
 }
 
-function selectRight(i) {
+function selectRight(i, text) {
   if (showResult.value || matchedRight.value.includes(i)) return
   hapticTap()
+  if (hasCyrillic(text)) speakText(text)
   selectedRight.value = selectedRight.value === i ? null : i
   tryMatch()
 }
@@ -341,18 +338,17 @@ function checkMatch() {
   }
 }
 
-// Listen
 function playAudio() {
   if (props.exercise?.audioText) {
     speakText(props.exercise.audioText)
   }
 }
 
-// Order
 function addWord(word, poolIndex) {
   if (showResult.value) return
   hapticTap()
   playTap()
+  if (hasCyrillic(word)) speakText(word)
   orderedWords.value.push(word)
   availableWords.value.splice(poolIndex, 1)
 }
@@ -392,7 +388,6 @@ function continueNext() {
   flex: 1;
 }
 
-/* Choice */
 .options-grid {
   display: grid;
   gap: 1rem;
@@ -417,48 +412,14 @@ function continueNext() {
   box-shadow: 0 2px 0 var(--color-border);
   color: var(--color-text);
   width: 100%;
+  cursor: pointer;
 }
 
 .option-text {
   flex: 1;
 }
 
-.speak-btn {
-  background: var(--color-bg-alt);
-  border: none;
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  font-size: 1.1rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: transform 0.1s;
-}
-
-.speak-btn:hover {
-  transform: scale(1.1);
-}
-
-.speak-btn.inline {
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
-  font-size: 0.9rem;
-  margin-left: 0.5rem;
-  vertical-align: middle;
-}
-
-.speak-btn.tiny {
-  width: 24px;
-  height: 24px;
-  font-size: 0.75rem;
-  margin-left: 0.25rem;
-}
-
-.option-btn:hover:not(:disabled) {
+.option-btn:hover {
   border-color: var(--color-secondary);
   background: var(--color-bg-alt);
 }
@@ -488,11 +449,6 @@ function continueNext() {
   background: #3a1a1a;
 }
 
-.option-btn:disabled {
-  cursor: default;
-}
-
-/* Fill */
 .fill-container {
   display: flex;
   flex-direction: column;
@@ -502,6 +458,11 @@ function continueNext() {
 .fill-prompt {
   font-size: 1.1rem;
   color: var(--color-text);
+  cursor: pointer;
+}
+
+.fill-prompt:hover {
+  color: var(--color-secondary);
 }
 
 .fill-hint {
@@ -510,6 +471,11 @@ function continueNext() {
   background: var(--color-bg-alt);
   padding: 0.75rem;
   border-radius: var(--radius-sm);
+}
+
+.typing-hint {
+  font-size: 0.8rem;
+  font-style: italic;
 }
 
 .fill-input {
@@ -553,10 +519,16 @@ function continueNext() {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .correct-answer strong {
   color: var(--color-primary);
+}
+
+.translit-answer {
+  color: var(--color-text-light);
+  font-style: italic;
 }
 
 .btn-check {
@@ -571,6 +543,7 @@ function continueNext() {
   box-shadow: 0 4px 0 var(--color-secondary-dark);
   transition: all 0.1s;
   align-self: flex-start;
+  cursor: pointer;
 }
 
 .btn-check:active:not(:disabled) {
@@ -583,7 +556,6 @@ function continueNext() {
   cursor: not-allowed;
 }
 
-/* Match */
 .match-container {
   display: flex;
   flex-direction: column;
@@ -622,7 +594,7 @@ function continueNext() {
   color: var(--color-text);
 }
 
-.match-item:hover:not(:disabled) {
+.match-item:hover {
   border-color: var(--color-secondary);
 }
 
@@ -635,14 +607,11 @@ function continueNext() {
   border-color: var(--color-primary);
   background: #f0fff0;
   opacity: 0.6;
+  cursor: default;
 }
 
 :root[data-theme='dark'] .match-item.matched {
   background: #1a3a1a;
-}
-
-.match-item:disabled {
-  cursor: default;
 }
 
 .match-complete {
@@ -650,7 +619,6 @@ function continueNext() {
   margin-top: 1rem;
 }
 
-/* Listen */
 .listen-container {
   display: flex;
   flex-direction: column;
@@ -676,6 +644,7 @@ function continueNext() {
   font-weight: bold;
   box-shadow: 0 4px 0 var(--color-secondary-dark);
   transition: all 0.1s;
+  cursor: pointer;
 }
 
 .listen-btn:active {
@@ -687,7 +656,6 @@ function continueNext() {
   font-size: 2rem;
 }
 
-/* Order */
 .order-container {
   display: flex;
   flex-direction: column;
@@ -762,16 +730,10 @@ function continueNext() {
   transition: all 0.15s;
 }
 
-.order-word-btn:hover:not(:disabled) {
+.order-word-btn:hover {
   border-color: var(--color-secondary);
 }
 
-.order-word-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* Feedback */
 .feedback {
   display: flex;
   align-items: center;
@@ -847,6 +809,7 @@ function continueNext() {
   box-shadow: 0 3px 0 var(--color-primary-dark);
   transition: all 0.1s;
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .btn-continue:active {

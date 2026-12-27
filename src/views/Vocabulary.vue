@@ -25,7 +25,7 @@
           class="word-card"
         >
           <div class="word-bulgarian">
-            <span class="cyrillic">{{ word.bulgarian }}</span>
+            <span class="cyrillic clickable" @click="speak(word)">{{ word.bulgarian }}</span>
             <span class="translit">({{ word.transliteration }})</span>
             <button class="speak-btn" @click="speak(word)" title="Écouter">🔊</button>
           </div>
@@ -182,6 +182,15 @@ function speak(word) {
   font-size: 1.25rem;
   font-weight: bold;
   color: var(--color-text);
+}
+
+.cyrillic.clickable {
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.cyrillic.clickable:hover {
+  color: var(--color-secondary);
 }
 
 .translit {
