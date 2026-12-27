@@ -1,0 +1,64 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { useGamificationStore } from '../src/stores/gamification.js'
+import { setupStore } from './test-utils.js'
+
+test('XP, levels and virtual gems are updated correctly', () => {
+  setupStore()
+  const gamification = useGamificationStore()
+
+  gamification.addXP(250)
+  assert.equal(gamification.totalXP, 250)
+  assert.equal(gamification.level, 3)
+  assert.equal(gamification.xpProgress, 50)
+
+  assert.equal(gamification.spendGems(30), true)
+  assert.equal(gamification.gems, 20)
+  assert.equal(gamification.spendGems(21), false)
+  assert.equal(gamification.gems, 20)
+
+  gamification.addGems(80)
+  assert.equal(gamification.gems, 100)
+})
+
+test('daily quests can be completed and claimed only once', () => {
+  setupStore()
+  const gamification = useGamificationStore()
+  gamification.generateDailyQuests()
+  assert.equal(gamification.dailyQuests.length, 3)
+
+  const quest = gamification.dailyQuests[0]
+  quest.progress = quest.target
+  quest.completed = true
+  const gemsBefore = gamification.gems
+  const xpBefore = gamification.totalXP
+
+  assert.equal(gamification.claimQuestReward(quest.id), quest.reward)
+  assert.equal(gamification.gems, gemsBefore + quest.reward)
+  assert.equal(gamification.totalXP, xpBefore + quest.reward * 2)
+  assert.equal(gamification.claimQuestReward(quest.id), 0)
+})
+
+test('streak freezes, audio settings and reset work', () => {
+  const storage = setupStore()
+  const gamification = useGamificationStore()
+
+  assert.equal(gamification.buyStreakFreeze(), true)
+  assert.equal(gamification.streakFreezes, 2)
+  assert.equal(gamification.gems, 30)
+  assert.equal(JSON.parse(storage.getItem('bulgaro_gamification')).streakFreezes, 2)
+  assert.equal(gamification.useStreakFreeze(), true)
+  assert.equal(gamification.streakFreezes, 1)
+
+  gamification.toggleSound()
+  gamification.toggleTts()
+  assert.equal(gamification.soundEnabled, false)
+  assert.equal(gamification.ttsEnabled, false)
+
+  gamification.reset()
+  assert.equal(gamification.gems, 50)
+  assert.equal(gamification.totalXP, 0)
+  assert.equal(gamification.streakFreezes, 1)
+  assert.equal(storage.getItem('bulgaro_gamification'), null)
+  assert.equal(storage.getItem('bulgaro_settings'), null)
+})

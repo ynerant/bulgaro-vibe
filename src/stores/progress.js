@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { lessons } from '../data/lessons'
+import { lessons } from '../data/lessons.js'
 
 const STORAGE_KEY = 'bulgaro_progress'
 

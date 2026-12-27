@@ -1,0 +1,107 @@
+# AGENTS.md
+
+## Mission et contexte
+
+Bulgaro est une application de test pour évaluer ce qu’un LLM peut produire aujourd’hui. C’est une application d’apprentissage du bulgare depuis le français, privée et entièrement côté client. Ne pas ajouter de backend, de comptes utilisateurs, d’amis, de classements ou de paiement avec de l’argent réel.
+
+Le dépôt GitHub est `ynerant/bulgaro-vibe`. Le site de démonstration est déployé sur GitHub Pages.
+
+## Commandes essentielles
+
+```bash
+npm ci
+npm run dev -- --port 3000 --host 127.0.0.1
+npm test
+npm run test:e2e
+npm run build
+```
+
+L’application de développement est accessible sur `http://127.0.0.1:3000/bulgaro-vibe/`. Le base Vite est `/bulgaro-vibe/`.
+
+Pour installer Chromium localement si nécessaire :
+
+```bash
+npx playwright install --with-deps chromium
+```
+
+## Architecture
+
+- Vue 3 avec `<script setup>` et composants `.vue`.
+- Vite pour le build ; la configuration est dans `vite.config.js`.
+- Pinia pour les stores dans `src/stores/`.
+- Vue Router avec `createWebHistory` dans `src/router/index.js`.
+- JavaScript ES modules, pas TypeScript.
+- Les vues principales sont `Home.vue`, `Lesson.vue`, `Review.vue`, `Vocabulary.vue`, `Shop.vue`, `Profile.vue` et `Settings.vue`.
+
+### Contenu pédagogique
+
+`src/data/lessons.js` contient :
+
+- 4 unités et 18 leçons.
+- 12 exercices par leçon.
+- Les types `choice`, `match`, `listen` et `order`.
+- Des associations de 3 à 4 paires et des mots piégeux (`traps`) pour les compositions.
+- Les cosmétiques dans le même fichier.
+
+`src/components/QuizComponent.vue` gère l’affichage et le mélange des options. `src/components/CyrillicKeyboard.vue` est disponible pour les réponses à saisir, même si les leçons actuelles privilégient les choix et les associations.
+
+### État local
+
+Tout est persisté dans `localStorage` :
+
+- `bulgaro_progress` : leçons terminées et scores.
+- `bulgaro_gamification` et `bulgaro_settings` : XP, gemmes, séries, quêtes et réglages.
+- `bulgaro_lives` : vies et dernier rechargement.
+- `bulgaro_cosmetics` : cosmétiques possédés et équipés.
+- `bulgaro_review` : mots à réviser, géré depuis `Lesson.vue`.
+
+La règle de déblocage est centralisée dans `src/stores/progress.js` avec `isLessonUnlocked()`. `Home.vue` bloque les clics sur les nœuds verrouillés et `Lesson.vue` bloque aussi les URL directes.
+
+### Interface et PWA
+
+- `Home.vue` affiche le parcours avec une courbe SVG douce et des nœuds décalés horizontalement.
+- La navigation bas est `position: fixed` ; conserver le padding bas `calc(6rem + env(safe-area-inset-bottom))` sur les conteneurs principaux.
+- Le mode sombre suit `prefers-color-scheme` lorsque le réglage automatique est actif.
+- `public/manifest.json`, `public/sw.js` et les icônes constituent la PWA. Le service worker est enregistré uniquement en production.
+
+### Routing GitHub Pages
+
+Le routeur utilise HTML5 history. GitHub Pages ne réécrit pas les URL profondes vers `index.html` :
+
+- `public/404.html` redirige vers `/bulgaro-vibe/?p=...`.
+- `src/main.js` lit le paramètre `p` après `router.isReady()` et restaure la route.
+
+Ne pas remplacer ce mécanisme par une branche `gh-pages` : le déploiement se fait par GitHub Actions.
+
+## Tests et CI
+
+- `npm test` exécute 11 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, dictionnaire, progression, vies, gamification et cosmétiques.
+- `npm run test:e2e` exécute 22 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation, dictionnaire, révision, boutique, réglages, profil, vies, rendu de toutes les leçons et parcours complet d’une leçon.
+- La configuration Playwright démarre Vite sur `127.0.0.1:3000` et utilise le base `/bulgaro-vibe/`.
+- `.github/workflows/test.yml` exécute les tests unitaires, installe Chromium, exécute Playwright puis build sur les pull requests.
+- `.github/workflows/deploy.yml` exécute les mêmes vérifications avant le build et le déploiement sur `main`.
+
+Le sandbox ne peut pas nécessairement atteindre `github.io` : valider les changements avec le serveur Vite local et Playwright, pas seulement avec une URL publique.
+
+## Git et GitHub
+
+- Travailler sur une branche `vibe/` et ouvrir une pull request vers `main`.
+- Ne pas créer de dépôt GitHub depuis la session.
+- Faire des commits ciblés et ne pas modifier les branches ou PR sans rapport avec la tâche.
+- Ne pas faire de force-push pour contourner un rejet distant.
+- Après une PR ouverte, rapporter son URL et demander si la CI doit être surveillée.
+
+## Conventions et pièges connus
+
+- Les imports ES modules utilisés par les tests Node doivent avoir une extension `.js`, même si Vite accepterait aussi un import sans extension.
+- Ne pas utiliser le swap par destructuration V8 `[a, b] = [b, a]` dans les boucles de mélange ; utiliser une variable temporaire.
+- Ne pas imbriquer un `<button>` dans un autre `<button>` ; utiliser un `<div>` cliquable si nécessaire.
+- Une variable CSS utilisée dans `translateX()` ou `translateY()` doit avoir une unité (`px`, `%`, etc.). Une valeur numérique seule est invalide.
+- Après toute mutation d’un store persisté, appeler sa fonction de sauvegarde après la mutation, pas seulement dans une fonction appelée avant. Le test d’achat d’un gel de série a révélé ce type de bug.
+- Dans la file de retry des leçons, pousser des copies `{ ...exercise }` pour déclencher le `watch` du quiz.
+- Dans `Lesson.vue`, conserver `outOfLives` avant `currentExercise` dans les conditions du template.
+- Conserver les tests Playwright lors de changements de navigation, de verrouillage ou de design mobile.
+
+## Définition de terminé
+
+Un changement est prêt lorsque le code est limité au besoin, que `npm test`, `npm run test:e2e` et `npm run build` passent, que le workflow GitHub correspondant est vert et que la PR ou le déploiement a été mis à jour.
