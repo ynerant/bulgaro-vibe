@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Bulgaro</title>
+  <script>
+    (function() {
+      var base = '/bulgaro-vibe/';
+      var path = window.location.pathname;
+      // Remove base path, keep the route
+      if (path.indexOf(base) === 0) {
+        path = path.slice(base.length - 1); // keep leading /
+      } else {
+        path = '/';
+      }
+      // Also preserve query string and hash
+      var search = window.location.search;
+      var hash = window.location.hash;
+      // Redirect to index.html with the route as query param
+      window.location.replace(base + '?p=' + encodeURIComponent(path + search + hash));
+    })();
+  </script>
+</head>
+<body>
+</body>
+</html>

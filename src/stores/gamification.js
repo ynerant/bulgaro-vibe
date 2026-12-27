@@ -35,6 +35,7 @@ export const useGamificationStore = defineStore('gamification', () => {
   // Settings
   const darkMode = ref(false)
   const soundEnabled = ref(true)
+  const ttsEnabled = ref(true)
 
   // Computed
   const level = computed(() => Math.floor(totalXP.value / 100) + 1)
@@ -224,6 +225,11 @@ export const useGamificationStore = defineStore('gamification', () => {
     saveSettings()
   }
 
+  function toggleTts() {
+    ttsEnabled.value = !ttsEnabled.value
+    saveSettings()
+  }
+
   function applyDarkMode() {
     if (darkMode.value) {
       document.documentElement.setAttribute('data-theme', 'dark')
@@ -250,7 +256,8 @@ export const useGamificationStore = defineStore('gamification', () => {
   function saveSettings() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       darkMode: darkMode.value,
-      soundEnabled: soundEnabled.value
+      soundEnabled: soundEnabled.value,
+      ttsEnabled: ttsEnabled.value
     }))
   }
 
@@ -274,6 +281,7 @@ export const useGamificationStore = defineStore('gamification', () => {
       const s = JSON.parse(settings)
       darkMode.value = s.darkMode || false
       soundEnabled.value = s.soundEnabled !== false
+      ttsEnabled.value = s.ttsEnabled !== false
     }
     applyDarkMode()
 
@@ -304,6 +312,7 @@ export const useGamificationStore = defineStore('gamification', () => {
     badges,
     darkMode,
     soundEnabled,
+    ttsEnabled,
     // Computed
     level,
     xpForNextLevel,
@@ -322,6 +331,7 @@ export const useGamificationStore = defineStore('gamification', () => {
     checkBadges,
     toggleDarkMode,
     toggleSound,
+    toggleTts,
     loadFromStorage,
     reset
   }
