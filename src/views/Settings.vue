@@ -27,7 +27,7 @@
       </section>
 
       <section class="setting-group">
-        <h2>Son</h2>
+        <h2>Audio</h2>
         <div class="setting-item">
           <div class="setting-info">
             <span class="setting-icon">🔊</span>
@@ -39,7 +39,23 @@
           <button
             class="toggle-btn"
             :class="{ active: gamification.soundEnabled }"
-            @click="gamification.toggleSound()"
+            @click="toggleSound"
+          >
+            <span class="toggle-slider"></span>
+          </button>
+        </div>
+        <div class="setting-item">
+          <div class="setting-info">
+            <span class="setting-icon">🗣️</span>
+            <div>
+              <span class="setting-name">Synthèse vocale</span>
+              <span class="setting-desc">Prononciation des mots en bulgare</span>
+            </div>
+          </div>
+          <button
+            class="toggle-btn"
+            :class="{ active: gamification.ttsEnabled }"
+            @click="toggleTts"
           >
             <span class="toggle-slider"></span>
           </button>
@@ -97,13 +113,35 @@
 import { useRouter } from 'vue-router'
 import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
+import { setSoundEnabled } from '../utils/sounds'
+import { setTtsEnabled } from '../utils/tts'
 
 const router = useRouter()
 const gamification = useGamificationStore()
 const progress = useProgressStore()
 
+// Sync settings with utils
+gamification.$subscribe((mutation, state) => {
+  setSoundEnabled(gamification.soundEnabled)
+  setTtsEnabled(gamification.ttsEnabled)
+}, { flush: 'sync' })
+
+// Initial sync
+setSoundEnabled(gamification.soundEnabled)
+setTtsEnabled(gamification.ttsEnabled)
+
 function goBack() {
   router.push({ name: 'profile' })
+}
+
+function toggleSound() {
+  gamification.toggleSound()
+  setSoundEnabled(gamification.soundEnabled)
+}
+
+function toggleTts() {
+  gamification.toggleTts()
+  setTtsEnabled(gamification.ttsEnabled)
 }
 
 function buyFreeze() {

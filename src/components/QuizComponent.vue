@@ -14,13 +14,31 @@
         :disabled="showResult"
         @click="selectOption(index)"
       >
-        {{ option }}
+        <span class="option-text">{{ option }}</span>
+        <button
+          v-if="hasCyrillic(option)"
+          class="speak-btn"
+          @click.stop="speakText(extractCyrillic(option))"
+          title="Écouter"
+        >
+          🔊
+        </button>
       </button>
     </div>
 
     <!-- Fill-in-the-blank exercises -->
     <div v-else-if="exercise.type === 'fill'" class="fill-container">
-      <div class="fill-prompt">{{ exercise.prompt }}</div>
+      <div class="fill-prompt">
+        {{ exercise.prompt }}
+        <button
+          v-if="hasCyrillic(exercise.prompt)"
+          class="speak-btn inline"
+          @click="speakText(extractCyrillic(exercise.prompt))"
+          title="Écouter"
+        >
+          🔊
+        </button>
+      </div>
       <div class="fill-hint" v-if="exercise.hint">💡 {{ exercise.hint }}</div>
       <input
         v-model="fillAnswer"
@@ -35,6 +53,14 @@
       />
       <div v-if="showResult && !isCorrect" class="correct-answer">
         Réponse attendue : <strong>{{ exercise.answer }}</strong>
+        <button
+          v-if="hasCyrillic(exercise.answer)"
+          class="speak-btn inline"
+          @click="speakText(exercise.answer)"
+          title="Écouter"
+        >
+          🔊
+        </button>
       </div>
       <button
         v-if="!showResult"
@@ -59,8 +85,10 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { hapticSuccess, hapticError, hapticTap } from '../utils/haptics'
+import { playCorrect, playIncorrect, playTap } from '../utils/sounds'
+import { speakBulgarian, isTtsAvailable } from '../utils/tts'
 
 const props = defineProps({
   exercise: {
@@ -76,32 +104,58 @@ const fillAnswer = ref('')
 const showResult = ref(false)
 const isCorrect = ref(false)
 
-watch(() => props.exercise, () => {
+// Cyrillic detection: characters in ranges У+0400–У+04FF
+ function hasCyrillic(text) {
+  return /[\u0400-\u04FF]/.test(text)
+}
+
+function extractCyrillic(text) {
+  // Extract Bulgarian words (cyrillic + spaces)
+  const matches = text.match(/[\u0400-\u04FF\s]+/g)
+  return matches ? matches.join(' ').trim() : text
+}
+
+function speakText(text) {
+  if (isTtsAvailable()) {
+    speakBulgarian(text)
+  }
+}
+
+// Auto-speak Bulgarian text in the prompt when exercise loads
+watch(() => props.exercise, (newEx) => {
   selectedIndex.value = null
   fillAnswer.value = ''
   showResult.value = false
   isCorrect.value = false
-})
+  
+  // Auto-speak if there's Bulgarian text in the prompt
+  if (newEx && hasCyrillic(newEx.prompt)) {
+    setTimeout(() => speakText(extractCyrillic(newEx.prompt)), 300)
+  }
+}, { immediate: true })
 
 function selectOption(index) {
   if (showResult.value) return
   hapticTap()
+  playTap()
   selectedIndex.value = index
   isCorrect.value = index === props.exercise.correct
   showResult.value = true
   if (isCorrect.value) {
     hapticSuccess()
+    playCorrect()
   } else {
     hapticError()
+    playIncorrect()
   }
 }
 
 function checkFillAnswer() {
   if (showResult.value || !fillAnswer.value.trim()) return
   hapticTap()
+  playTap()
   const userAnswer = fillAnswer.value.trim().toLowerCase()
   const correctAnswer = props.exercise.answer.toLowerCase()
-  // Also accept transliteration
   const accepted = [correctAnswer]
   if (props.exercise.accepted) {
     accepted.push(...props.exercise.accepted.map(a => a.toLowerCase()))
@@ -110,13 +164,16 @@ function checkFillAnswer() {
   showResult.value = true
   if (isCorrect.value) {
     hapticSuccess()
+    playCorrect()
   } else {
     hapticError()
+    playIncorrect()
   }
 }
 
 function continueNext() {
   hapticTap()
+  playTap()
   emit('answer', isCorrect.value)
 }
 </script>
@@ -139,6 +196,10 @@ function continueNext() {
 }
 
 .option-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   background: var(--color-card);
   border: 2px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -148,6 +209,39 @@ function continueNext() {
   transition: all 0.15s;
   box-shadow: 0 2px 0 var(--color-border);
   color: var(--color-text);
+  width: 100%;
+}
+
+.option-text {
+  flex: 1;
+}
+
+.speak-btn {
+  background: var(--color-bg-alt);
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.1s;
+}
+
+.speak-btn:hover {
+  transform: scale(1.1);
+}
+
+.speak-btn.inline {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  font-size: 0.9rem;
+  margin-left: 0.5rem;
+  vertical-align: middle;
 }
 
 .option-btn:hover:not(:disabled) {
@@ -247,6 +341,9 @@ function continueNext() {
   font-size: 0.9rem;
   color: var(--color-text-light);
   padding: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .correct-answer strong {

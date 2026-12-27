@@ -27,6 +27,7 @@
           <div class="word-bulgarian">
             <span class="cyrillic">{{ word.bulgarian }}</span>
             <span class="translit">({{ word.transliteration }})</span>
+            <button class="speak-btn" @click="speak(word)" title="Écouter">🔊</button>
           </div>
           <div class="word-french">{{ word.french }}</div>
         </div>
@@ -57,6 +58,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { vocabulary } from '../data/vocabulary'
+import { speakBulgarian, isTtsAvailable } from '../utils/tts'
 
 const activeCategory = ref('basics')
 
@@ -70,6 +72,12 @@ const categories = [
 ]
 
 const currentWords = computed(() => vocabulary[activeCategory.value] || [])
+
+function speak(word) {
+  if (isTtsAvailable()) {
+    speakBulgarian(word.bulgarian)
+  }
+}
 </script>
 
 <style scoped>
@@ -149,6 +157,25 @@ const currentWords = computed(() => vocabulary[activeCategory.value] || [])
   align-items: baseline;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
+}
+
+.speak-btn {
+  background: var(--color-bg-alt);
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font-size: 1rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  transition: transform 0.1s;
+}
+
+.speak-btn:hover {
+  transform: scale(1.1);
 }
 
 .cyrillic {
