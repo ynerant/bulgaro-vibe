@@ -68,6 +68,10 @@
         <span class="nav-icon">📖</span>
         <span>Dico</span>
       </RouterLink>
+      <RouterLink to="/review" class="nav-item">
+        <span class="nav-icon">🔄</span>
+        <span>Révision</span>
+      </RouterLink>
       <RouterLink to="/profile" class="nav-item active">
         <span class="nav-icon">👤</span>
         <span>Profil</span>
