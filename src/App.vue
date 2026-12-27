@@ -16,6 +16,16 @@ onMounted(() => {
   gamification.loadFromStorage()
   setSoundEnabled(gamification.soundEnabled)
   setTtsEnabled(gamification.ttsEnabled)
+  // Apply system theme on load
+  if (gamification.darkModeAuto) {
+    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+    gamification.darkMode = isDark
+    if (isDark) {
+      document.documentElement.setAttribute('data-theme', 'dark')
+    } else {
+      document.documentElement.removeAttribute('data-theme')
+    }
+  }
 })
 </script>
 

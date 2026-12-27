@@ -34,8 +34,22 @@ export const useGamificationStore = defineStore('gamification', () => {
 
   // Settings
   const darkMode = ref(false)
+  const darkModeAuto = ref(true) // Follow system preference by default
   const soundEnabled = ref(true)
   const ttsEnabled = ref(true)
+
+  // System theme detection
+  const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)')
+
+  function applySystemTheme() {
+    if (darkModeAuto.value) {
+      darkMode.value = systemDarkQuery.matches
+      applyDarkMode()
+    }
+  }
+
+  // Listen for system theme changes
+  systemDarkQuery.addEventListener('change', applySystemTheme)
 
   // Computed
   const level = computed(() => Math.floor(totalXP.value / 100) + 1)
@@ -215,8 +229,18 @@ export const useGamificationStore = defineStore('gamification', () => {
 
   // Settings
   function toggleDarkMode() {
+    // Switch from auto to manual
+    darkModeAuto.value = false
     darkMode.value = !darkMode.value
     applyDarkMode()
+    saveSettings()
+  }
+
+  function toggleDarkModeAuto() {
+    darkModeAuto.value = !darkModeAuto.value
+    if (darkModeAuto.value) {
+      applySystemTheme()
+    }
     saveSettings()
   }
 
@@ -256,6 +280,7 @@ export const useGamificationStore = defineStore('gamification', () => {
   function saveSettings() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       darkMode: darkMode.value,
+      darkModeAuto: darkModeAuto.value,
       soundEnabled: soundEnabled.value,
       ttsEnabled: ttsEnabled.value
     }))
@@ -279,11 +304,17 @@ export const useGamificationStore = defineStore('gamification', () => {
     const settings = localStorage.getItem(SETTINGS_KEY)
     if (settings) {
       const s = JSON.parse(settings)
+      darkModeAuto.value = s.darkModeAuto !== false // default true
       darkMode.value = s.darkMode || false
       soundEnabled.value = s.soundEnabled !== false
       ttsEnabled.value = s.ttsEnabled !== false
     }
-    applyDarkMode()
+    // Apply system theme if auto mode is on
+    if (darkModeAuto.value) {
+      applySystemTheme()
+    } else {
+      applyDarkMode()
+    }
 
     updateStreak()
     generateDailyQuests()
@@ -311,6 +342,7 @@ export const useGamificationStore = defineStore('gamification', () => {
     dailyQuests,
     badges,
     darkMode,
+    darkModeAuto,
     soundEnabled,
     ttsEnabled,
     // Computed
@@ -330,6 +362,7 @@ export const useGamificationStore = defineStore('gamification', () => {
     recordLessonComplete,
     checkBadges,
     toggleDarkMode,
+    toggleDarkModeAuto,
     toggleSound,
     toggleTts,
     loadFromStorage,

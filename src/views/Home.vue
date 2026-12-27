@@ -63,17 +63,28 @@
         </div>
       </section>
 
-      <!-- Lessons Path -->
+      <!-- Lessons Path (Duolingo-style winding path) -->
       <section class="path-section">
         <h2 class="section-title">Votre parcours</h2>
         <div class="lessons-path">
-          <LessonCard
-            v-for="lesson in lessons"
+          <div
+            v-for="(lesson, index) in lessons"
             :key="lesson.id"
-            :lesson="lesson"
-            :progress="getLessonProgress(lesson.id)"
-            @click="startLesson(lesson.id)"
-          />
+            class="path-node-wrapper"
+            :style="{ '--offset': getOffset(index) }"
+          >
+            <div
+              class="path-node"
+              :class="{ completed: getLessonProgress(lesson.id)?.completed, current: index === currentLessonIndex }"
+              :style="{ '--node-color': lesson.color }"
+              @click="startLesson(lesson.id)"
+            >
+              <div class="node-icon">{{ lesson.icon }}</div>
+              <div class="node-label">{{ lesson.title }}</div>
+              <div v-if="getLessonProgress(lesson.id)?.completed" class="node-check">✓</div>
+            </div>
+            <div v-if="index < lessons.length - 1" class="path-connector"></div>
+          </div>
         </div>
       </section>
     </main>
@@ -105,7 +116,6 @@ import { useRouter } from 'vue-router'
 import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
 import { lessons } from '../data/lessons'
-import LessonCard from '../components/LessonCard.vue'
 import { hapticTap, hapticSuccess } from '../utils/haptics'
 import { playQuest } from '../utils/sounds'
 
@@ -118,11 +128,24 @@ onMounted(() => {
   progress.loadFromStorage()
 })
 
+// Calculate the current lesson (first not completed)
+const currentLessonIndex = computed(() => {
+  const idx = lessons.findIndex(l => !progress.isLessonCompleted(l.id))
+  return idx === -1 ? lessons.length - 1 : idx
+})
+
+// Zigzag offset for winding path
+function getOffset(index) {
+  const pattern = [0, 40, 60, 40, 0, -40, -60, -40]
+  return pattern[index % pattern.length]
+}
+
 function getLessonProgress(lessonId) {
   return progress.getLessonProgress(lessonId)
 }
 
 function startLesson(lessonId) {
+  hapticTap()
   router.push({ name: 'lesson', params: { id: lessonId } })
 }
 
@@ -169,18 +192,22 @@ function showFreezeInfo() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  background: var(--color-primary);
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   color: white;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   font-weight: bold;
-  font-size: 1.25rem;
+  font-size: 1.5rem;
+  box-shadow: 0 2px 8px rgba(88, 204, 2, 0.3);
 }
 
 .logo h1 {
-  font-size: 1.5rem;
-  color: var(--color-primary);
+  font-size: 1.75rem;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .stats-bar {
@@ -195,22 +222,25 @@ function showFreezeInfo() {
   align-items: center;
   gap: 0.25rem;
   position: relative;
+  background: var(--color-bg-alt);
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-lg);
 }
 
 .stat-icon {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
 }
 
 .stat-value {
   font-weight: bold;
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
 .freeze-badge {
   position: absolute;
-  top: -8px;
-  right: -12px;
-  font-size: 0.7rem;
+  top: -6px;
+  right: -6px;
+  font-size: 0.65rem;
   background: var(--color-secondary);
   color: white;
   padding: 1px 4px;
@@ -219,6 +249,7 @@ function showFreezeInfo() {
 
 .settings-link {
   margin-left: auto;
+  background: transparent;
 }
 
 .home-main {
@@ -227,6 +258,7 @@ function showFreezeInfo() {
   padding-bottom: 5rem;
 }
 
+/* Quests */
 .section-header {
   display: flex;
   justify-content: space-between;
@@ -237,14 +269,16 @@ function showFreezeInfo() {
 .section-title {
   font-size: 1.25rem;
   color: var(--color-text);
+  font-weight: 700;
 }
 
 .quest-counter {
   font-size: 0.875rem;
   color: var(--color-text-light);
-  background: var(--color-bg);
+  background: var(--color-card);
   padding: 0.25rem 0.75rem;
   border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
 }
 
 .quests-section {
@@ -265,6 +299,7 @@ function showFreezeInfo() {
   border: 2px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 1rem;
+  transition: all 0.2s;
 }
 
 .quest-card.completed {
@@ -304,7 +339,7 @@ function showFreezeInfo() {
 
 .quest-progress-fill {
   height: 100%;
-  background: var(--color-primary);
+  background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
   border-radius: 3px;
   transition: width 0.3s ease;
 }
@@ -315,13 +350,14 @@ function showFreezeInfo() {
 }
 
 .claim-btn {
-  background: var(--color-gold);
+  background: linear-gradient(135deg, var(--color-gold), #ffaa00);
   color: #000;
   padding: 0.5rem 1rem;
   border-radius: var(--radius-sm);
   font-weight: bold;
   font-size: 0.875rem;
   animation: pulse 1s infinite;
+  box-shadow: 0 2px 8px rgba(255, 200, 0, 0.4);
 }
 
 @keyframes pulse {
@@ -339,20 +375,110 @@ function showFreezeInfo() {
   color: var(--color-text-light);
 }
 
+/* Lessons Path - Duolingo style winding path */
 .path-section {
   margin-top: 1rem;
 }
 
 .path-section .section-title {
-  margin-bottom: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .lessons-path {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  align-items: center;
+  gap: 0;
+  padding: 1rem 0;
 }
 
+.path-node-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(var(--offset, 0));
+  transition: transform 0.3s;
+}
+
+.path-node {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--color-card);
+  border: 4px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.path-node:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.path-node.current {
+  border-color: var(--node-color);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--node-color) 30%, transparent), 0 4px 12px rgba(0, 0, 0, 0.1);
+  animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.path-node.completed {
+  background: linear-gradient(135deg, var(--node-color), color-mix(in srgb, var(--node-color) 70%, white));
+  border-color: var(--node-color);
+}
+
+.node-icon {
+  font-size: 2rem;
+}
+
+.path-node.completed .node-icon {
+  filter: brightness(0) invert(1);
+}
+
+.node-label {
+  position: absolute;
+  bottom: -24px;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  color: var(--color-text-light);
+  font-weight: 500;
+}
+
+.node-check {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 24px;
+  height: 24px;
+  background: var(--color-primary);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: bold;
+  border: 2px solid var(--color-card);
+}
+
+.path-connector {
+  width: 4px;
+  height: 30px;
+  background: var(--color-border);
+  margin: 8px 0;
+}
+
+/* Bottom nav */
 .bottom-nav {
   position: fixed;
   bottom: 0;
