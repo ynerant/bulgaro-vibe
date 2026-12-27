@@ -1,0 +1,223 @@
+<template>
+  <div class="profile">
+    <header class="profile-header">
+      <h1>Mon profil</h1>
+    </header>
+
+    <main class="profile-main">
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-icon">🔥</span>
+          <span class="stat-number">{{ gamification.streak }}</span>
+          <span class="stat-label">Jours de série</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon">⚡</span>
+          <span class="stat-number">{{ gamification.totalXP }}</span>
+          <span class="stat-label">XP total</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon">💎</span>
+          <span class="stat-number">{{ gamification.gems }}</span>
+          <span class="stat-label">Gemmes</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon">🏆</span>
+          <span class="stat-number">{{ gamification.level }}</span>
+          <span class="stat-label">Niveau</span>
+        </div>
+      </section>
+
+      <section class="badges-section">
+        <h2>Badges</h2>
+        <div class="badges-grid">
+          <div
+            v-for="badge in gamification.badges"
+            :key="badge.id"
+            class="badge"
+            :class="{ locked: !badge.earned }"
+          >
+            <span class="badge-icon">{{ badge.earned ? badge.icon : '🔒' }}</span>
+            <span class="badge-name">{{ badge.name }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="reset-section">
+        <button class="btn-danger" @click="resetProgress">Réinitialiser la progression</button>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <RouterLink to="/" class="nav-item">
+        <span class="nav-icon">🏠</span>
+        <span>Accueil</span>
+      </RouterLink>
+      <RouterLink to="/profile" class="nav-item active">
+        <span class="nav-icon">👤</span>
+        <span>Profil</span>
+      </RouterLink>
+    </nav>
+  </div>
+</template>
+
+<script setup>
+import { onMounted } from 'vue'
+import { useGamificationStore } from '../stores/gamification'
+import { useProgressStore } from '../stores/progress'
+
+const gamification = useGamificationStore()
+const progress = useProgressStore()
+
+onMounted(() => {
+  gamification.loadFromStorage()
+  progress.loadFromStorage()
+})
+
+function resetProgress() {
+  if (confirm('Êtes-vous sûr de vouloir réinitialiser toute votre progression ?')) {
+    gamification.reset()
+    progress.reset()
+  }
+}
+</script>
+
+<style scoped>
+.profile {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--color-bg-alt);
+}
+
+.profile-header {
+  background: var(--color-bg);
+  padding: 1rem;
+  border-bottom: 2px solid var(--color-border);
+}
+
+.profile-header h1 {
+  font-size: 1.5rem;
+}
+
+.profile-main {
+  flex: 1;
+  padding: 1rem;
+  padding-bottom: 5rem;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.stat-card {
+  background: var(--color-bg);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.stat-icon {
+  font-size: 2rem;
+}
+
+.stat-number {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--color-text-light);
+}
+
+.badges-section h2 {
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.badges-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.badge {
+  background: var(--color-bg);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.badge.locked {
+  opacity: 0.5;
+}
+
+.badge-icon {
+  font-size: 2rem;
+}
+
+.badge-name {
+  font-size: 0.75rem;
+}
+
+.reset-section {
+  margin-top: 2rem;
+}
+
+.btn-danger {
+  width: 100%;
+  background: var(--color-danger);
+  color: white;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  font-weight: bold;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--color-bg);
+  border-top: 2px solid var(--color-border);
+  padding: 0.5rem;
+  z-index: 10;
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  color: var(--color-text-light);
+  border-radius: var(--radius-sm);
+}
+
+.nav-item.active {
+  color: var(--color-secondary);
+}
+
+.nav-icon {
+  font-size: 1.5rem;
+}
+
+.nav-item span:last-child {
+  font-size: 0.75rem;
+}
+</style>
