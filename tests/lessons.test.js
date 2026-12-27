@@ -25,7 +25,11 @@ test('lesson catalog is complete and exercises are valid', () => {
 
       if (exercise.type === 'match') {
         assert.equal(exercise.left.length, exercise.right.length, `${lesson.id}: unbalanced pairs`)
-        assert.ok(exercise.left.length >= 3 && exercise.left.length <= 4, `${lesson.id}: invalid pair count`)
+        assert.equal(exercise.left.length, 4, `${lesson.id}: matching exercises must have 4 pairs`)
+        const leftPairs = exercise.left.map(item => item.pair).sort((a, b) => a - b)
+        const rightPairs = exercise.right.map(item => item.pair).sort((a, b) => a - b)
+        assert.deepEqual(leftPairs, rightPairs, `${lesson.id}: pair IDs do not match`)
+        assert.equal(new Set(leftPairs).size, 4, `${lesson.id}: duplicate pair IDs`)
       }
 
       if (exercise.type === 'order') {
