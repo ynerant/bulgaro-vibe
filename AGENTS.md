@@ -11,6 +11,7 @@ Le dépôt GitHub est `ynerant/bulgaro-vibe`. Le site de démonstration est dép
 ```bash
 npm ci
 npm run dev -- --port 3000 --host 127.0.0.1
+npm run icons
 npm test
 npm run test:e2e
 npm run build
@@ -63,6 +64,9 @@ La règle de déblocage est centralisée dans `src/stores/progress.js` avec `isL
 - La navigation bas est `position: fixed` ; conserver le padding bas `calc(6rem + env(safe-area-inset-bottom))` sur les conteneurs principaux.
 - Le mode sombre suit `prefers-color-scheme` lorsque le réglage automatique est actif.
 - `public/manifest.json`, `public/sw.js` et les icônes constituent la PWA. Le service worker est enregistré uniquement en production.
+- `public/icons/logo.svg` est le logo complet ; `icon.svg` et `icon-maskable.svg` sont les sources des PNG 180/192/512. Régénérer les PNG avec `npm run icons`.
+- `AppLogo.vue` utilise `import.meta.env.BASE_URL` pour charger le logo sans faire échouer la résolution Vite.
+- Les animations du logo, du parcours et des validations sont désactivées avec `prefers-reduced-motion`.
 
 ### Routing GitHub Pages
 
@@ -75,8 +79,8 @@ Ne pas remplacer ce mécanisme par une branche `gh-pages` : le déploiement se f
 
 ## Tests et CI
 
-- `npm test` exécute 11 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, dictionnaire, progression, vies, gamification et cosmétiques.
-- `npm run test:e2e` exécute 22 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation, dictionnaire, révision, boutique, réglages, profil, vies, rendu de toutes les leçons et parcours complet d’une leçon.
+- `npm test` exécute 13 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, dictionnaire, progression, vies, gamification, cosmétiques et assets PWA.
+- `npm run test:e2e` exécute 24 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation, dictionnaire, révision, boutique, réglages, profil, vies, assets, animations, rendu de toutes les leçons et parcours complet d’une leçon.
 - La configuration Playwright démarre Vite sur `127.0.0.1:3000` et utilise le base `/bulgaro-vibe/`.
 - `.github/workflows/test.yml` exécute les tests unitaires, installe Chromium, exécute Playwright puis build sur les pull requests.
 - `.github/workflows/deploy.yml` exécute les mêmes vérifications avant le build et le déploiement sur `main`.

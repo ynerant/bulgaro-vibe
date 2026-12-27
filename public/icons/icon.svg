@@ -1,4 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="100" fill="#58cc02"/>
-  <text x="256" y="340" font-size="280" font-weight="bold" text-anchor="middle" fill="white" font-family="Arial, sans-serif">Б</text>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#58cc02"/>
+      <stop offset="1" stop-color="#1cb0f6"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#background)"/>
+  <circle cx="392" cy="108" r="74" fill="#ffffff" opacity=".14"/>
+  <circle cx="94" cy="414" r="118" fill="#1899d6" opacity=".22"/>
+  <text x="256" y="350" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="280" font-weight="800">Б</text>
+  <path d="M394 238l12 28 28 12-28 12-12 28-12-28-28-12 28-12z" fill="#ffc800"/>
 </svg>

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'bulgaro-v2'
-const STATIC_CACHE = 'bulgaro-static-v2'
+const CACHE_NAME = 'bulgaro-v3'
+const STATIC_CACHE = 'bulgaro-static-v3'
 
 self.addEventListener('install', event => {
   self.skipWaiting()
