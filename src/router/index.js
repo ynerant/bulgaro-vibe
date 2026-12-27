@@ -15,6 +15,11 @@ const router = createRouter({
       component: () => import('../views/Lesson.vue')
     },
     {
+      path: '/vocabulary',
+      name: 'vocabulary',
+      component: () => import('../views/Vocabulary.vue')
+    },
+    {
       path: '/profile',
       name: 'profile',
       component: () => import('../views/Profile.vue')
