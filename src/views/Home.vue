@@ -72,12 +72,20 @@
       <!-- Lessons Path (Duolingo-style winding path) -->
       <section class="path-section">
         <h2 class="section-title">Votre parcours</h2>
-        <div class="lessons-path">
+        <div class="lessons-path" :style="{ height: `${pathHeight}px` }">
+          <svg
+            class="path-curve"
+            :viewBox="`0 0 100 ${pathHeight}`"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path :d="pathD" vector-effect="non-scaling-stroke" />
+          </svg>
           <div
             v-for="(lesson, index) in lessons"
             :key="lesson.id"
             class="path-node-wrapper"
-            :style="{ '--offset': getOffset(index) }"
+            :style="getNodeStyle(index)"
           >
             <div
               class="path-node"
@@ -94,11 +102,6 @@
               <div v-if="!isLessonUnlocked(lesson.id)" class="node-lock">🔒</div>
               <div v-else-if="getLessonProgress(lesson.id)?.completed" class="node-check">✓</div>
             </div>
-            <div
-              v-if="index < lessons.length - 1"
-              class="path-connector"
-              :style="getConnectorStyle(index)"
-            ></div>
           </div>
         </div>
       </section>
@@ -141,9 +144,18 @@ const progress = useProgressStore()
 const cosmetics = useCosmeticsStore()
 const questsExpanded = ref(false)
 
-const PATH_STEP = 144
-const PATH_CONNECTOR_TOP = 82
-const PATH_VERTICAL_GAP = PATH_STEP - PATH_CONNECTOR_TOP
+const PATH_STEP = 120
+const pathHeight = lessons.length * PATH_STEP + 40
+const pathPoints = lessons.map((_, index) => ({
+  x: 50 + getOffset(index),
+  y: index * PATH_STEP + PATH_STEP / 2
+}))
+const pathD = pathPoints.reduce((path, point, index) => {
+  if (index === 0) return `M ${point.x} ${point.y}`
+  const previous = pathPoints[index - 1]
+  const middleY = (previous.y + point.y) / 2
+  return `${path} C ${previous.x} ${middleY}, ${point.x} ${middleY}, ${point.x} ${point.y}`
+}, '')
 
 onMounted(() => {
   gamification.loadFromStorage()
@@ -164,9 +176,8 @@ const currentLessonIndex = computed(() => {
   return idx === -1 ? lessons.length - 1 : idx
 })
 
-// Zigzag offset for winding path
 function getOffset(index) {
-  const pattern = [0, 40, 60, 40, 0, -40, -60, -40]
+  const pattern = [0, 16, 24, 16, 0, -16, -24, -16]
   return pattern[index % pattern.length]
 }
 
@@ -174,13 +185,10 @@ function isLessonUnlocked(lessonId) {
   return progress.isLessonUnlocked(lessonId)
 }
 
-function getConnectorStyle(index) {
-  const deltaX = getOffset(index + 1) - getOffset(index)
-  const length = Math.sqrt(deltaX * deltaX + PATH_VERTICAL_GAP * PATH_VERTICAL_GAP)
-  const angle = Math.atan2(-deltaX, PATH_VERTICAL_GAP) * 180 / Math.PI
+function getNodeStyle(index) {
   return {
-    '--connector-angle': `${angle}deg`,
-    '--connector-length': `${length}px`
+    left: `${50 + getOffset(index)}%`,
+    top: `${index * PATH_STEP + PATH_STEP / 2}px`
   }
 }
 
@@ -284,6 +292,20 @@ function showFreezeInfo() {
 .stat-value {
   font-weight: bold;
   font-size: 1rem;
+}
+
+@media (max-width: 360px) {
+  .stats-bar {
+    gap: 0.5rem;
+  }
+
+  .stat-item {
+    padding: 0.25rem 0.5rem;
+  }
+
+  .stat-value {
+    font-size: 0.9rem;
+  }
 }
 
 .freeze-badge {
@@ -457,23 +479,33 @@ function showFreezeInfo() {
 }
 
 .lessons-path {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  padding: 1rem 0;
+  position: relative;
   max-width: 360px;
   margin: 0 auto;
 }
 
+.path-curve {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.path-curve path {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
 .path-node-wrapper {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: 144px;
-  transform: translateX(var(--offset, 0));
-  transition: transform 0.3s;
+  position: absolute;
+  z-index: 1;
+  width: 76px;
+  height: 76px;
+  transform: translate(-50%, -50%);
 }
 
 .path-node {
@@ -532,7 +564,9 @@ function showFreezeInfo() {
 .node-label {
   position: absolute;
   top: 84px;
+  left: 50%;
   z-index: 2;
+  transform: translateX(-50%);
   padding: 2px 6px;
   background: var(--color-bg-alt);
   border-radius: 4px;
@@ -573,20 +607,6 @@ function showFreezeInfo() {
   font-size: 0.75rem;
   font-weight: bold;
   border: 2px solid var(--color-card);
-}
-
-.path-connector {
-  position: absolute;
-  z-index: 0;
-  top: 82px;
-  left: 50%;
-  width: 4px;
-  height: var(--connector-length, 60px);
-  margin-left: -2px;
-  background: var(--color-border);
-  border-radius: 2px;
-  transform: rotate(var(--connector-angle, 0deg));
-  transform-origin: top center;
 }
 
 /* Bottom nav */
