@@ -85,7 +85,9 @@ function handleAnswer(isCorrect) {
 
   if (currentExerciseIndex.value >= lesson.value.exercises.length) {
     // Lesson complete
+    const perfect = answeredCorrectly.value === lesson.value.exercises.length
     gamification.addXP(xpEarned.value)
+    gamification.recordLessonComplete(perfect)
     progress.completeLesson(lesson.value.id, answeredCorrectly.value, lesson.value.exercises.length)
   }
 }

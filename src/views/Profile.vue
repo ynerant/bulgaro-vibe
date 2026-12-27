@@ -2,6 +2,7 @@
   <div class="profile">
     <header class="profile-header">
       <h1>Mon profil</h1>
+      <RouterLink to="/settings" class="settings-link">⚙️</RouterLink>
     </header>
 
     <main class="profile-main">
@@ -10,6 +11,11 @@
           <span class="stat-icon">🔥</span>
           <span class="stat-number">{{ gamification.streak }}</span>
           <span class="stat-label">Jours de série</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon">❄️</span>
+          <span class="stat-number">{{ gamification.streakFreezes }}</span>
+          <span class="stat-label">Gels de série</span>
         </div>
         <div class="stat-card">
           <span class="stat-icon">⚡</span>
@@ -25,6 +31,11 @@
           <span class="stat-icon">🏆</span>
           <span class="stat-number">{{ gamification.level }}</span>
           <span class="stat-label">Niveau</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon">✅</span>
+          <span class="stat-number">{{ gamification.completedQuestsToday }}/{{ gamification.dailyQuests.length }}</span>
+          <span class="stat-label">Quêtes du jour</span>
         </div>
       </section>
 
@@ -95,13 +106,27 @@ function resetProgress() {
 }
 
 .profile-header {
-  background: var(--color-bg);
+  background: var(--color-card);
   padding: 1rem;
   border-bottom: 2px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .profile-header h1 {
   font-size: 1.5rem;
+}
+
+.settings-link {
+  font-size: 1.5rem;
+  padding: 0.5rem;
+  border-radius: var(--radius-sm);
+  transition: background 0.2s;
+}
+
+.settings-link:hover {
+  background: var(--color-bg-alt);
 }
 
 .profile-main {
