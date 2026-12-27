@@ -205,7 +205,7 @@ function resetAll() {
 .settings-main {
   flex: 1;
   padding: 1rem;
-  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
 }
 
 .setting-group {
