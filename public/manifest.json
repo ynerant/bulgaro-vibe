@@ -1,0 +1,18 @@
+{
+  "name": "Bulgaro — Apprendre le bulgare",
+  "short_name": "Bulgaro",
+  "description": "Apprenez le bulgare depuis le français, de façon gamifiée",
+  "start_url": "/bulgaro-vibe/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#58cc02",
+  "icons": [
+    {
+      "src": "/bulgaro-vibe/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

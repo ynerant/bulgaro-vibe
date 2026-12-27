@@ -60,6 +60,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+import { hapticSuccess, hapticError, hapticTap } from '../utils/haptics'
 
 const props = defineProps({
   exercise: {
@@ -84,13 +85,20 @@ watch(() => props.exercise, () => {
 
 function selectOption(index) {
   if (showResult.value) return
+  hapticTap()
   selectedIndex.value = index
   isCorrect.value = index === props.exercise.correct
   showResult.value = true
+  if (isCorrect.value) {
+    hapticSuccess()
+  } else {
+    hapticError()
+  }
 }
 
 function checkFillAnswer() {
   if (showResult.value || !fillAnswer.value.trim()) return
+  hapticTap()
   const userAnswer = fillAnswer.value.trim().toLowerCase()
   const correctAnswer = props.exercise.answer.toLowerCase()
   // Also accept transliteration
@@ -100,9 +108,15 @@ function checkFillAnswer() {
   }
   isCorrect.value = accepted.includes(userAnswer)
   showResult.value = true
+  if (isCorrect.value) {
+    hapticSuccess()
+  } else {
+    hapticError()
+  }
 }
 
 function continueNext() {
+  hapticTap()
   emit('answer', isCorrect.value)
 }
 </script>

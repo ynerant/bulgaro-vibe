@@ -106,6 +106,7 @@ import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
 import { lessons } from '../data/lessons'
 import LessonCard from '../components/LessonCard.vue'
+import { hapticTap, hapticSuccess } from '../utils/haptics'
 
 const router = useRouter()
 const gamification = useGamificationStore()
@@ -125,7 +126,10 @@ function startLesson(lessonId) {
 }
 
 function claimQuest(questId) {
-  gamification.claimQuestReward(questId)
+  const reward = gamification.claimQuestReward(questId)
+  if (reward > 0) {
+    hapticSuccess()
+  }
 }
 
 function showFreezeInfo() {
