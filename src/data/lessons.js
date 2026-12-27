@@ -1,3 +1,5 @@
+import { extraExercises } from './lessons-extra.js'
+
 export const units = [
   {
     id: 'unit-1',
@@ -315,4 +317,7 @@ export const lessons = [
       { type: 'choice', prompt: 'Comment dit-on "diplôme" ?', options: ['Диплама', 'Сертификат', 'Атестат', 'Удостоверение'], correct: 0, explanation: '"Диплама" = diplôme.' }
     ]
   }
-]
+].map(lesson => ({
+  ...lesson,
+  exercises: [...lesson.exercises, ...(extraExercises[lesson.id] || [])]
+}))
