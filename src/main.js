@@ -10,6 +10,17 @@ const pinia = createPinia()
 app.use(pinia)
 app.use(router)
 
+// Handle SPA redirect from 404.html after router is ready
+router.isReady().then(() => {
+  const params = new URLSearchParams(window.location.search)
+  const redirectPath = params.get('p')
+  if (redirectPath) {
+    const cleanUrl = window.location.pathname + window.location.hash
+    window.history.replaceState({}, '', cleanUrl)
+    router.push(redirectPath).catch(() => {})
+  }
+})
+
 app.mount('#app')
 
 // Register service worker for PWA

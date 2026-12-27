@@ -39,6 +39,7 @@ import { useProgressStore } from '../stores/progress'
 import { lessons } from '../data/lessons'
 import QuizComponent from '../components/QuizComponent.vue'
 import { hapticSuccess, hapticError } from '../utils/haptics'
+import { playComplete } from '../utils/sounds'
 
 const route = useRoute()
 const router = useRouter()
@@ -95,6 +96,7 @@ function handleAnswer(isCorrect) {
     gamification.recordLessonComplete(perfect)
     progress.completeLesson(lesson.value.id, answeredCorrectly.value, lesson.value.exercises.length)
     hapticSuccess()
+    playComplete()
   }
 }
 
