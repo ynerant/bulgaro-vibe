@@ -132,7 +132,7 @@ function goBack() {
 }
 
 .progress-fill {
-  height: 100%
+  height: 100%;
   background: var(--color-primary);
   border-radius: 8px;
   transition: width 0.3s ease;
