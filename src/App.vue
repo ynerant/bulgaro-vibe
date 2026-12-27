@@ -17,13 +17,17 @@ onMounted(() => {
   setSoundEnabled(gamification.soundEnabled)
   setTtsEnabled(gamification.ttsEnabled)
   // Apply system theme on load
-  if (gamification.darkModeAuto) {
-    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-    gamification.darkMode = isDark
-    if (isDark) {
-      document.documentElement.setAttribute('data-theme', 'dark')
-    } else {
-      document.documentElement.removeAttribute('data-theme')
+  if (gamification.darkModeAuto && window.matchMedia) {
+    try {
+      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      gamification.darkMode = isDark
+      if (isDark) {
+        document.documentElement.setAttribute('data-theme', 'dark')
+      } else {
+        document.documentElement.removeAttribute('data-theme')
+      }
+    } catch (e) {
+      // matchMedia not supported, keep current theme
     }
   }
 })

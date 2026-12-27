@@ -38,18 +38,27 @@ export const useGamificationStore = defineStore('gamification', () => {
   const soundEnabled = ref(true)
   const ttsEnabled = ref(true)
 
-  // System theme detection
-  const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)')
+  // System theme detection (safe for all browsers)
+  let systemDarkQuery = null
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    try {
+      systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)')
+    } catch (e) {
+      systemDarkQuery = null
+    }
+  }
 
   function applySystemTheme() {
-    if (darkModeAuto.value) {
+    if (darkModeAuto.value && systemDarkQuery) {
       darkMode.value = systemDarkQuery.matches
       applyDarkMode()
     }
   }
 
   // Listen for system theme changes
-  systemDarkQuery.addEventListener('change', applySystemTheme)
+  if (systemDarkQuery && systemDarkQuery.addEventListener) {
+    systemDarkQuery.addEventListener('change', applySystemTheme)
+  }
 
   // Computed
   const level = computed(() => Math.floor(totalXP.value / 100) + 1)
