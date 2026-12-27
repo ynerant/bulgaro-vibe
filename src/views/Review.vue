@@ -6,22 +6,60 @@
     </header>
 
     <main class="review-main">
-      <div v-if="reviewWords.length === 0" class="empty-state">
+      <!-- Review session active -->
+      <div v-if="reviewSession" class="review-session">
+        <div class="session-header">
+          <button class="back-btn" @click="endReview">✕</button>
+          <div class="session-progress">
+            {{ reviewIndex + 1 }} / {{ reviewWords.length }}
+          </div>
+        </div>
+
+        <div class="review-card">
+          <div class="review-word-bulgarian" @click="speakCurrent">
+            {{ currentWord.bulgarian }}
+          </div>
+          <div class="review-word-translit">{{ currentWord.transliteration }}</div>
+          <div class="review-word-french">{{ currentWord.french }}</div>
+          <div class="review-hint">Clique sur le mot pour l'écouter</div>
+        </div>
+
+        <div class="review-actions">
+          <button class="btn-again" @click="markAgain">🔁 Encore</button>
+          <button class="btn-good" @click="markGood">✓ Bien su</button>
+        </div>
+      </div>
+
+      <!-- Review complete -->
+      <div v-else-if="reviewComplete" class="review-complete">
+        <div class="empty-icon">🎉</div>
+        <h2>Révision terminée !</h2>
+        <p>{{ reviewedCount }} mot(s) révisé(s)</p>
+        <button class="btn-primary" @click="goHome">Retour à l'accueil</button>
+      </div>
+
+      <!-- No words to review -->
+      <div v-else-if="reviewWords.length === 0" class="empty-state">
         <span class="empty-icon">✅</span>
         <h2>Aucun mot à réviser</h2>
-        <p>Faites des leçons pour identifier les mots à retravailler.</p>
+        <p>Faites des leçons et rate des exercices pour alimenter la révision.</p>
         <RouterLink to="/" class="btn-primary">Retour à l'accueil</RouterLink>
       </div>
 
-      <div v-else class="review-content">
+      <!-- Review overview -->
+      <div v-else class="review-overview">
         <div class="review-stats">
           <div class="stat">
             <span class="stat-number">{{ reviewWords.length }}</span>
             <span class="stat-label">mots à revoir</span>
           </div>
+          <div class="stat">
+            <span class="stat-number">{{ totalErrors }}</span>
+            <span class="stat-label">erreurs cumulées</span>
+          </div>
         </div>
 
-        <button class="btn-start-review" @click="startReview" :disabled="reviewWords.length === 0">
+        <button class="btn-start-review" @click="startReview">
           Commencer la révision
         </button>
 
@@ -32,7 +70,7 @@
             class="review-word-card"
           >
             <div class="word-bulgarian">
-              <span class="cyrillic">{{ word.bulgarian }}</span>
+              <span class="cyrillic clickable" @click="speakWord(word)">{{ word.bulgarian }}</span>
               <span class="translit">({{ word.transliteration }})</span>
             </div>
             <div class="word-french">{{ word.french }}</div>
@@ -67,11 +105,23 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { speakBulgarian, isTtsAvailable } from '../utils/tts'
+import { hapticTap, hapticSuccess } from '../utils/haptics'
 
 const router = useRouter()
 const reviewWords = ref([])
+const reviewSession = ref(false)
+const reviewComplete = ref(false)
+const reviewIndex = ref(0)
+const reviewedCount = ref(0)
+const currentSessionWords = ref([])
+
+const currentWord = computed(() => currentSessionWords.value[reviewIndex.value])
+const totalErrors = computed(() =>
+  reviewWords.value.reduce((sum, w) => sum + (w.errors || 0), 0)
+)
 
 onMounted(() => {
   loadReviewWords()
@@ -90,9 +140,90 @@ function formatDate(dateStr) {
   return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
 
+function speakWord(word) {
+  if (isTtsAvailable()) {
+    speakBulgarian(word.bulgarian)
+  }
+}
+
+function speakCurrent() {
+  if (currentWord.value) {
+    speakWord(currentWord.value)
+  }
+}
+
 function startReview() {
-  // For now, just show an alert. Full review mode would be a separate view.
-  alert(`Révision de ${reviewWords.value.length} mots ! (Fonctionnalité à venir)`)
+  if (reviewWords.value.length === 0) return
+  hapticTap()
+  // Shuffle words for review
+  currentSessionWords.value = [...reviewWords.value].sort(() => Math.random() - 0.5)
+  reviewIndex.value = 0
+  reviewedCount.value = 0
+  reviewSession.value = true
+  reviewComplete.value = false
+  // Auto-speak first word
+  setTimeout(() => speakCurrent(), 300)
+}
+
+function markGood() {
+  hapticSuccess()
+  reviewedCount.value++
+  // Remove from review storage
+  const word = currentSessionWords.value[reviewIndex.value]
+  const stored = localStorage.getItem('bulgaro_review')
+  if (stored) {
+    let words = JSON.parse(stored)
+    words = words.filter(w => w.key !== word.key)
+    localStorage.setItem('bulgaro_review', JSON.stringify(words))
+  }
+  nextWord()
+}
+
+function markAgain() {
+  hapticTap()
+  // Keep in review, move to end
+  const word = currentSessionWords.value[reviewIndex.value]
+  word.errors = (word.errors || 0) + 1
+  word.lastSeen = new Date().toISOString()
+  currentSessionWords.value.push(currentSessionWords.value.splice(reviewIndex.value, 1)[0])
+  // Don't increment index, the next word slides in
+  saveReviewWords()
+}
+
+function nextWord() {
+  reviewIndex.value++
+  if (reviewIndex.value >= currentSessionWords.value.length) {
+    reviewSession.value = false
+    reviewComplete.value = true
+    loadReviewWords()
+  } else {
+    setTimeout(() => speakCurrent(), 300)
+  }
+}
+
+function saveReviewWords() {
+  // Update the stored review words with modified errors
+  const stored = localStorage.getItem('bulgaro_review')
+  if (stored) {
+    let words = JSON.parse(stored)
+    currentSessionWords.value.forEach(sw => {
+      const existing = words.find(w => w.key === sw.key)
+      if (existing) {
+        existing.errors = sw.errors
+        existing.lastSeen = sw.lastSeen
+      }
+    })
+    localStorage.setItem('bulgaro_review', JSON.stringify(words))
+  }
+}
+
+function endReview() {
+  reviewSession.value = false
+  loadReviewWords()
+}
+
+function goHome() {
+  router.push({ name: 'home' })
 }
 </script>
 
@@ -126,7 +257,112 @@ function startReview() {
   padding-bottom: 5rem;
 }
 
-.empty-state {
+/* Review session */
+.review-session {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  height: 100%;
+}
+
+.session-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.back-btn {
+  font-size: 1.5rem;
+  color: var(--color-text-light);
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.session-progress {
+  font-weight: bold;
+  color: var(--color-text);
+}
+
+.review-card {
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.review-word-bulgarian {
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.review-word-bulgarian:hover {
+  color: var(--color-secondary);
+}
+
+.review-word-translit {
+  font-size: 1.1rem;
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+.review-word-french {
+  font-size: 1.25rem;
+  color: var(--color-secondary);
+  margin-top: 0.5rem;
+}
+
+.review-hint {
+  font-size: 0.85rem;
+  color: var(--color-text-light);
+  margin-top: 1rem;
+}
+
+.review-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.btn-again,
+.btn-good {
+  flex: 1;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  font-size: 1.1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+
+.btn-again {
+  background: var(--color-bg);
+  border: 2px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.btn-again:active {
+  transform: translateY(2px);
+}
+
+.btn-good {
+  background: var(--color-primary);
+  color: white;
+  box-shadow: 0 4px 0 var(--color-primary-dark);
+}
+
+.btn-good:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--color-primary-dark);
+}
+
+/* Review complete */
+.review-complete {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -138,6 +374,26 @@ function startReview() {
 
 .empty-icon {
   font-size: 4rem;
+}
+
+.review-complete h2 {
+  color: var(--color-primary);
+  font-size: 1.75rem;
+}
+
+.review-complete p {
+  color: var(--color-text-light);
+}
+
+/* Empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 3rem 1rem;
+  gap: 1rem;
 }
 
 .empty-state h2 {
@@ -156,20 +412,30 @@ function startReview() {
   border-radius: var(--radius-md);
   font-weight: bold;
   margin-top: 1rem;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
 }
 
+/* Review overview */
 .review-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.stat {
   background: var(--color-card);
   border: 2px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 1.5rem;
   text-align: center;
-  margin-bottom: 1rem;
 }
 
 .stat-number {
   display: block;
-  font-size: 2.5rem;
+  font-size: 2rem;
   font-weight: bold;
   color: var(--color-danger);
 }
@@ -191,16 +457,13 @@ function startReview() {
   letter-spacing: 0.5px;
   box-shadow: 0 4px 0 var(--color-primary-dark);
   margin-bottom: 1.5rem;
+  cursor: pointer;
+  border: none;
 }
 
 .btn-start-review:active {
   transform: translateY(2px);
   box-shadow: 0 2px 0 var(--color-primary-dark);
-}
-
-.btn-start-review:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .word-list {
@@ -229,6 +492,15 @@ function startReview() {
   color: var(--color-text);
 }
 
+.cyrillic.clickable {
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.cyrillic.clickable:hover {
+  color: var(--color-secondary);
+}
+
 .translit {
   font-size: 0.875rem;
   color: var(--color-text-light);
@@ -252,6 +524,7 @@ function startReview() {
   color: var(--color-danger);
 }
 
+/* Bottom nav */
 .bottom-nav {
   position: fixed;
   bottom: 0;
@@ -261,6 +534,7 @@ function startReview() {
   background: var(--color-card);
   border-top: 2px solid var(--color-border);
   padding: 0.5rem;
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
   z-index: 10;
 }
 
@@ -273,6 +547,7 @@ function startReview() {
   padding: 0.5rem;
   color: var(--color-text-light);
   border-radius: var(--radius-sm);
+  text-decoration: none;
 }
 
 .nav-item.active {
