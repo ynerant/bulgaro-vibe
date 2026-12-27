@@ -149,9 +149,13 @@ export const useGamificationStore = defineStore('gamification', () => {
 
     const questTemplates = [
       { id: 'complete_1_lesson', name: 'Terminer 1 leçon', icon: '📚', target: 1, reward: 10, type: 'lessons' },
+      { id: 'complete_2_lessons', name: 'Terminer 2 leçons', icon: '📖', target: 2, reward: 20, type: 'lessons' },
       { id: 'earn_50_xp', name: 'Gagner 50 XP', icon: '⚡', target: 50, reward: 15, type: 'xp' },
-      { id: 'perfect_quiz', name: 'Quiz sans faute', icon: '🎯', target: 1, reward: 20, type: 'perfect' },
-      { id: 'review_words', name: 'Réviser 10 mots', icon: '📖', target: 10, reward: 10, type: 'review' }
+      { id: 'earn_100_xp', name: 'Gagner 100 XP', icon: '🌟', target: 100, reward: 25, type: 'xp' },
+      { id: 'perfect_lesson', name: 'Leçon sans faute', icon: '🎯', target: 1, reward: 20, type: 'perfect' },
+      { id: 'perfect_2_lessons', name: '2 leçons sans faute', icon: '💯', target: 2, reward: 40, type: 'perfect' },
+      { id: 'review_words', name: 'Réviser 5 mots', icon: '🔄', target: 5, reward: 15, type: 'review' },
+      { id: 'streak_bonus', name: 'Garder la série', icon: '🔥', target: 1, reward: 10, type: 'streak' }
     ]
 
     // Pick 3 random quests

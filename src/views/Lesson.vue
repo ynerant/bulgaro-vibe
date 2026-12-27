@@ -84,6 +84,7 @@ const totalExercises = ref(0)
 const lessonComplete = ref(false)
 const outOfLives = ref(false)
 const loadError = ref(null)
+const hadMistakes = ref(false)
 
 const currentExercise = computed(() => {
   try {
@@ -146,30 +147,43 @@ function checkLivesRecharge(data) {
   const now = Date.now()
   const lastRecharge = data.lastRecharge || now
   const elapsed = now - lastRecharge
-  const rechargeInterval = 30 * 60 * 1000
+  const rechargeInterval = 30 * 60 * 1000 // 30 minutes
   const recharges = Math.floor(elapsed / rechargeInterval)
   if (recharges > 0 && hearts.value < maxHearts) {
     hearts.value = Math.min(maxHearts, hearts.value + recharges)
-    saveLives()
+    // Update lastRecharge to the last recharge time
+    data.lastRecharge = lastRecharge + (recharges * rechargeInterval)
+    localStorage.setItem('bulgaro_lives', JSON.stringify({
+      hearts: hearts.value,
+      lastRecharge: data.lastRecharge
+    }))
   }
 }
 
 function saveLives() {
+  const stored = localStorage.getItem('bulgaro_lives')
+  const data = stored ? JSON.parse(stored) : {}
   localStorage.setItem('bulgaro_lives', JSON.stringify({
     hearts: hearts.value,
-    lastRecharge: Date.now()
+    // Only update lastRecharge when a recharge actually happened,
+    // not on every save (otherwise the 30min timer never elapses)
+    lastRecharge: data.lastRecharge || Date.now()
   }))
 }
 
 function refillLives() {
   hearts.value = maxHearts
-  saveLives()
+  localStorage.setItem('bulgaro_lives', JSON.stringify({
+    hearts: maxHearts,
+    lastRecharge: Date.now()
+  }))
   outOfLives.value = false
   currentIndex.value = 0
   isRetry.value = false
   retryQueue.value = []
   answeredCorrectly.value = 0
   xpEarned.value = 0
+  hadMistakes.value = false
 }
 
 function handleAnswer(isCorrect) {
@@ -186,12 +200,16 @@ function handleAnswer(isCorrect) {
     }
     removeFromReview(exercise)
   } else {
+    hadMistakes.value = true
     hearts.value--
     saveLives()
     if (isRetry.value) {
-      retryQueue.value.push(retryQueue.value.shift())
+      // Move to end of retry queue (create copy to trigger reactivity)
+      const moved = retryQueue.value.shift()
+      retryQueue.value.push({ ...moved })
     } else {
-      retryQueue.value.push(exercise)
+      // Add to retry queue (create copy so QuizComponent watch triggers)
+      retryQueue.value.push({ ...exercise })
       currentIndex.value++
     }
     addToReview(exercise)
@@ -214,7 +232,8 @@ function handleAnswer(isCorrect) {
 
 function completeLesson() {
   lessonComplete.value = true
-  const perfect = retryQueue.value.length === 0 && answeredCorrectly.value === totalExercises.value
+  // Perfect = no mistakes at all during the lesson
+  const perfect = !hadMistakes.value
   gamification.addXP(xpEarned.value)
   gamification.recordLessonComplete(perfect)
   progress.completeLesson(lesson.value.id, answeredCorrectly.value, totalExercises.value)

@@ -279,7 +279,7 @@ function showFreezeInfo() {
 .home-main {
   flex: 1;
   padding: 1rem;
-  padding-bottom: 5rem;
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
 }
 
 /* Quests */
