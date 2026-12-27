@@ -2,8 +2,7 @@
   <div class="home">
     <header class="home-header">
       <div class="logo">
-        <span class="logo-bg">Б</span>
-        <h1>Bulgaro</h1>
+        <h1 class="logo-title"><AppLogo /></h1>
         <span v-if="equippedMascot" class="mascot-badge" :title="equippedMascot.name">{{ equippedMascot.icon }}</span>
       </div>
       <div class="stats-bar">
@@ -137,6 +136,7 @@ import { useCosmeticsStore } from '../stores/cosmetics'
 import { lessons, cosmetics as cosmeticsData } from '../data/lessons'
 import { hapticTap, hapticSuccess } from '../utils/haptics'
 import { playQuest } from '../utils/sounds'
+import AppLogo from '../components/AppLogo.vue'
 
 const router = useRouter()
 const gamification = useGamificationStore()
@@ -188,7 +188,8 @@ function isLessonUnlocked(lessonId) {
 function getNodeStyle(index) {
   return {
     left: `${50 + getOffset(index)}%`,
-    top: `${index * PATH_STEP + PATH_STEP / 2}px`
+    top: `${index * PATH_STEP + PATH_STEP / 2}px`,
+    '--node-index': index
   }
 }
 
@@ -241,26 +242,10 @@ function showFreezeInfo() {
   margin-bottom: 1rem;
 }
 
-.logo-bg {
-  display: inline-flex;
+.logo-title {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  color: white;
-  border-radius: var(--radius-md);
-  font-weight: bold;
-  font-size: 1.5rem;
-  box-shadow: 0 2px 8px rgba(88, 204, 2, 0.3);
-}
-
-.logo h1 {
-  font-size: 1.75rem;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  line-height: 1;
 }
 
 .mascot-badge {
@@ -491,6 +476,12 @@ function showFreezeInfo() {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  animation: path-arrive 0.6s ease both;
+}
+
+@keyframes path-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .path-curve path {
@@ -506,6 +497,13 @@ function showFreezeInfo() {
   width: 76px;
   height: 76px;
   transform: translate(-50%, -50%);
+  animation: node-arrive 0.45s ease both;
+  animation-delay: calc(var(--node-index, 0) * 35ms);
+}
+
+@keyframes node-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .path-node {
@@ -607,6 +605,18 @@ function showFreezeInfo() {
   font-size: 0.75rem;
   font-weight: bold;
   border: 2px solid var(--color-card);
+  animation: check-pop 0.35s ease both;
+}
+
+@keyframes check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* Bottom nav */

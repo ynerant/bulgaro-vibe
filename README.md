@@ -13,6 +13,7 @@ Application web gamifiée pour apprendre le bulgare depuis le français. Le dép
 - Vies avec recharge progressive et rechargement gratuit.
 - Synthèse vocale bulgare, effets sonores et clavier cyrillique disponible.
 - Interface mobile, mode sombre automatique et PWA.
+- Identité visuelle custom : logo SVG, icônes PWA 180/192/512, variante maskable et animations avec respect de `prefers-reduced-motion`.
 - Aucun système d’amis, de classement ou de microtransaction avec de l’argent réel.
 
 ## Stack
@@ -39,12 +40,18 @@ npm run test:e2e
 npm run build
 ```
 
-La suite comprend 11 tests unitaires et 22 scénarios Playwright : contenu pédagogique, stores, progression, vies, gamification, cosmétiques, dictionnaire, révision, boutique, réglages, profil, navigation et parcours complet d’une leçon.
+La suite comprend 13 tests unitaires et 24 scénarios Playwright : contenu pédagogique, stores, progression, vies, gamification, cosmétiques, dictionnaire, révision, boutique, réglages, profil, navigation, assets PWA, animations et parcours complet d’une leçon.
 
 Les tests Playwright démarrent automatiquement le serveur Vite local. Pour installer le navigateur localement :
 
 ```bash
 npx playwright install --with-deps chromium
+```
+
+Pour régénérer les icônes PNG depuis les SVG :
+
+```bash
+npm run icons
 ```
 
 ## Déploiement
@@ -59,10 +66,10 @@ Site : https://ynerant.github.io/bulgaro-vibe/
 ## Structure
 
 - `src/data/lessons.js` : unités, leçons, exercices et cosmétiques.
-- `src/components/` : quiz, clavier cyrillique et cartes de leçon.
+- `src/components/` : logo, quiz, clavier cyrillique et cartes de leçon.
 - `src/views/` : accueil, leçon, révision, vocabulaire, boutique, profil et réglages.
 - `src/stores/` : progression, gamification, vies et cosmétiques.
-- `public/` : PWA, icônes, service worker et redirection SPA pour GitHub Pages.
+- `public/` : PWA, logo et icônes SVG/PNG, service worker et redirection SPA pour GitHub Pages.
 - `tests/` : tests unitaires et tests Playwright.
 
 ## Contraintes

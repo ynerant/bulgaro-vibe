@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "icons": "node scripts/generate-icons.cjs",
     "build": "vite build",
     "test": "node --test tests/*.test.js",
     "test:e2e": "playwright test",
