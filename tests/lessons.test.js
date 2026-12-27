@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { lessons, units } from '../src/data/lessons.js'
+import { lessons, units, cosmetics } from '../src/data/lessons.js'
 
 test('lesson catalog is complete and exercises are valid', () => {
   assert.equal(units.length, 4)
@@ -33,5 +33,28 @@ test('lesson catalog is complete and exercises are valid', () => {
         assert.ok(exercise.answer, `${lesson.id}: missing answer`)
       }
     }
+  }
+})
+
+test('units, lesson IDs, cosmetics and exercise types are coherent', () => {
+  const lessonIds = lessons.map(lesson => lesson.id)
+  assert.equal(new Set(lessonIds).size, lessonIds.length)
+
+  for (const unit of units) {
+    assert.ok(unit.lessons.length > 0, unit.id)
+    for (const lessonId of unit.lessons) {
+      assert.ok(lessonIds.includes(lessonId), `${unit.id}: unknown lesson ${lessonId}`)
+    }
+  }
+
+  for (const item of cosmetics) {
+    assert.ok(item.id && item.name && item.icon, item.id)
+    assert.ok(item.price > 0, item.id)
+    assert.ok(['theme', 'frame', 'mascot'].includes(item.type), item.id)
+  }
+
+  const exerciseTypes = new Set(lessons.flatMap(lesson => lesson.exercises.map(exercise => exercise.type)))
+  for (const type of ['choice', 'match', 'listen', 'order']) {
+    assert.equal(exerciseTypes.has(type), true, `missing exercise type ${type}`)
   }
 })

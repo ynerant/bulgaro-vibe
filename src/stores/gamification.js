@@ -109,6 +109,7 @@ export const useGamificationStore = defineStore('gamification', () => {
   function buyStreakFreeze() {
     if (spendGems(20)) {
       streakFreezes.value++
+      saveToStorage()
       return true
     }
     return false
