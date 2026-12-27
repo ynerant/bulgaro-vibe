@@ -423,7 +423,7 @@ function showFreezeInfo() {
 
 .path-node.current {
   border-color: var(--node-color);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--node-color) 30%, transparent), 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0 0 4px rgba(88, 204, 2, 0.3), 0 4px 12px rgba(0, 0, 0, 0.1);
   animation: bounce 2s infinite;
 }
 
@@ -433,7 +433,7 @@ function showFreezeInfo() {
 }
 
 .path-node.completed {
-  background: linear-gradient(135deg, var(--node-color), color-mix(in srgb, var(--node-color) 70%, white));
+  background: var(--node-color);
   border-color: var(--node-color);
 }
 

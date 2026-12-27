@@ -2,7 +2,7 @@
   <div class="quiz-component">
     <!-- Choice exercises -->
     <div v-if="exercise.type === 'choice'" class="options-grid layout-choice">
-      <button
+      <div
         v-for="(option, index) in exercise.options"
         :key="index"
         class="option-btn"
@@ -11,7 +11,6 @@
           correct: showResult && index === exercise.correct,
           wrong: showResult && selectedIndex === index && index !== exercise.correct
         }"
-        :disabled="showResult"
         @click="selectOption(index)"
       >
         <span class="option-text">{{ option }}</span>
@@ -23,7 +22,7 @@
         >
           🔊
         </button>
-      </button>
+      </div>
     </div>
 
     <!-- Fill-in-the-blank exercises -->
@@ -77,12 +76,11 @@
       <div class="match-prompt">{{ exercise.prompt }}</div>
       <div class="match-grid">
         <div class="match-column">
-          <button
+          <div
             v-for="(item, i) in exercise.left"
             :key="'L' + i"
             class="match-item"
             :class="{ selected: selectedLeft === i, matched: matchedLeft.includes(i) }"
-            :disabled="showResult || matchedLeft.includes(i)"
             @click="selectLeft(i)"
           >
             {{ item.text }}
@@ -91,19 +89,18 @@
               class="speak-btn tiny"
               @click.stop="speakText(item.text)"
             >🔊</button>
-          </button>
+          </div>
         </div>
         <div class="match-column">
-          <button
+          <div
             v-for="(item, i) in exercise.right"
             :key="'R' + i"
             class="match-item"
             :class="{ selected: selectedRight === i, matched: matchedRight.includes(i) }"
-            :disabled="showResult || matchedRight.includes(i)"
             @click="selectRight(i)"
           >
             {{ item.text }}
-          </button>
+          </div>
         </div>
       </div>
       <div v-if="allMatched && !showResult" class="match-complete">
