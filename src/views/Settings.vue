@@ -12,8 +12,24 @@
           <div class="setting-info">
             <span class="setting-icon">🌙</span>
             <div>
-              <span class="setting-name">Mode sombre</span>
-              <span class="setting-desc">Réduit la luminosité de l'écran</span>
+              <span class="setting-name">Mode sombre auto</span>
+              <span class="setting-desc">Suit le thème du système</span>
+            </div>
+          </div>
+          <button
+            class="toggle-btn"
+            :class="{ active: gamification.darkModeAuto }"
+            @click="gamification.toggleDarkModeAuto()"
+          >
+            <span class="toggle-slider"></span>
+          </button>
+        </div>
+        <div class="setting-item" v-if="!gamification.darkModeAuto">
+          <div class="setting-info">
+            <span class="setting-icon">💡</span>
+            <div>
+              <span class="setting-name">Mode sombre manuel</span>
+              <span class="setting-desc">Active ou désactive le mode sombre</span>
             </div>
           </div>
           <button

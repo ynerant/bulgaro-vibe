@@ -72,6 +72,107 @@
       </button>
     </div>
 
+    <!-- Matching pairs exercise -->
+    <div v-else-if="exercise.type === 'match'" class="match-container">
+      <div class="match-prompt">{{ exercise.prompt }}</div>
+      <div class="match-grid">
+        <div class="match-column">
+          <button
+            v-for="(item, i) in exercise.left"
+            :key="'L' + i"
+            class="match-item"
+            :class="{ selected: selectedLeft === i, matched: matchedLeft.includes(i) }"
+            :disabled="showResult || matchedLeft.includes(i)"
+            @click="selectLeft(i)"
+          >
+            {{ item.text }}
+            <button
+              v-if="hasCyrillic(item.text)"
+              class="speak-btn tiny"
+              @click.stop="speakText(item.text)"
+            >🔊</button>
+          </button>
+        </div>
+        <div class="match-column">
+          <button
+            v-for="(item, i) in exercise.right"
+            :key="'R' + i"
+            class="match-item"
+            :class="{ selected: selectedRight === i, matched: matchedRight.includes(i) }"
+            :disabled="showResult || matchedRight.includes(i)"
+            @click="selectRight(i)"
+          >
+            {{ item.text }}
+          </button>
+        </div>
+      </div>
+      <div v-if="allMatched && !showResult" class="match-complete">
+        <button class="btn-check" @click="checkMatch">Terminer</button>
+      </div>
+    </div>
+
+    <!-- Listening exercise -->
+    <div v-else-if="exercise.type === 'listen'" class="listen-container">
+      <div class="listen-prompt">{{ exercise.prompt }}</div>
+      <button class="listen-btn" @click="playAudio">
+        <span class="listen-icon">🔊</span>
+        <span>Écouter</span>
+      </button>
+      <div class="options-grid layout-choice">
+        <button
+          v-for="(option, index) in exercise.options"
+          :key="index"
+          class="option-btn"
+          :class="{
+            selected: selectedIndex === index,
+            correct: showResult && index === exercise.correct,
+            wrong: showResult && selectedIndex === index && index !== exercise.correct
+          }"
+          :disabled="showResult"
+          @click="selectOption(index)"
+        >
+          {{ option }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Word ordering exercise -->
+    <div v-else-if="exercise.type === 'order'" class="order-container">
+      <div class="order-prompt">{{ exercise.prompt }}</div>
+      <div class="order-answer-area" :class="{ correct: showResult && isCorrect, wrong: showResult && !isCorrect }">
+        <span
+          v-for="(word, i) in orderedWords"
+          :key="i"
+          class="order-word"
+          @click="removeWord(i)"
+        >
+          {{ word }}
+        </span>
+        <span v-if="orderedWords.length === 0" class="order-placeholder">Touchez les mots pour construire la phrase</span>
+      </div>
+      <div class="order-words-pool">
+        <button
+          v-for="(word, i) in availableWords"
+          :key="'pool-' + i"
+          class="order-word-btn"
+          :disabled="showResult"
+          @click="addWord(word, i)"
+        >
+          {{ word }}
+        </button>
+      </div>
+      <button
+        v-if="!showResult && orderedWords.length > 0"
+        class="btn-check"
+        @click="checkOrder"
+      >
+        Vérifier
+      </button>
+      <div v-if="showResult && !isCorrect" class="correct-answer">
+        Phrase correcte : <strong>{{ exercise.answer }}</strong>
+      </div>
+    </div>
+
     <!-- Feedback -->
     <div v-if="showResult" class="feedback" :class="{ correct: isCorrect, wrong: !isCorrect }">
       <div class="feedback-icon">{{ isCorrect ? '✓' : '✗' }}</div>
@@ -85,7 +186,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { hapticSuccess, hapticError, hapticTap } from '../utils/haptics'
 import { playCorrect, playIncorrect, playTap } from '../utils/sounds'
 import { speakBulgarian, isTtsAvailable } from '../utils/tts'
@@ -99,18 +200,28 @@ const props = defineProps({
 
 const emit = defineEmits(['answer'])
 
+// Choice & fill state
 const selectedIndex = ref(null)
 const fillAnswer = ref('')
 const showResult = ref(false)
 const isCorrect = ref(false)
 
-// Cyrillic detection: characters in ranges У+0400–У+04FF
- function hasCyrillic(text) {
+// Match state
+const selectedLeft = ref(null)
+const selectedRight = ref(null)
+const matchedLeft = ref([])
+const matchedRight = ref([])
+
+// Order state
+const orderedWords = ref([])
+const availableWords = ref([])
+
+// Cyrillic detection
+function hasCyrillic(text) {
   return /[\u0400-\u04FF]/.test(text)
 }
 
 function extractCyrillic(text) {
-  // Extract Bulgarian words (cyrillic + spaces)
   const matches = text.match(/[\u0400-\u04FF\s]+/g)
   return matches ? matches.join(' ').trim() : text
 }
@@ -121,19 +232,33 @@ function speakText(text) {
   }
 }
 
-// Auto-speak Bulgarian text in the prompt when exercise loads
+// Initialize exercise state
 watch(() => props.exercise, (newEx) => {
   selectedIndex.value = null
   fillAnswer.value = ''
   showResult.value = false
   isCorrect.value = false
+  selectedLeft.value = null
+  selectedRight.value = null
+  matchedLeft.value = []
+  matchedRight.value = []
+  orderedWords.value = []
   
-  // Auto-speak if there's Bulgarian text in the prompt
+  if (newEx?.type === 'order') {
+    // Shuffle words for the pool
+    availableWords.value = [...newEx.words].sort(() => Math.random() - 0.5)
+  }
+  
+  // Auto-speak Bulgarian text
   if (newEx && hasCyrillic(newEx.prompt)) {
     setTimeout(() => speakText(extractCyrillic(newEx.prompt)), 300)
   }
+  if (newEx?.type === 'listen') {
+    setTimeout(() => playAudio(), 500)
+  }
 }, { immediate: true })
 
+// Choice
 function selectOption(index) {
   if (showResult.value) return
   hapticTap()
@@ -150,6 +275,7 @@ function selectOption(index) {
   }
 }
 
+// Fill
 function checkFillAnswer() {
   if (showResult.value || !fillAnswer.value.trim()) return
   hapticTap()
@@ -161,6 +287,89 @@ function checkFillAnswer() {
     accepted.push(...props.exercise.accepted.map(a => a.toLowerCase()))
   }
   isCorrect.value = accepted.includes(userAnswer)
+  showResult.value = true
+  if (isCorrect.value) {
+    hapticSuccess()
+    playCorrect()
+  } else {
+    hapticError()
+    playIncorrect()
+  }
+}
+
+// Match
+function selectLeft(i) {
+  if (showResult.value || matchedLeft.value.includes(i)) return
+  hapticTap()
+  selectedLeft.value = selectedLeft.value === i ? null : i
+  tryMatch()
+}
+
+function selectRight(i) {
+  if (showResult.value || matchedRight.value.includes(i)) return
+  hapticTap()
+  selectedRight.value = selectedRight.value === i ? null : i
+  tryMatch()
+}
+
+function tryMatch() {
+  if (selectedLeft.value === null || selectedRight.value === null) return
+  const left = props.exercise.left[selectedLeft.value]
+  const right = props.exercise.right[selectedRight.value]
+  if (left.pair === right.pair) {
+    matchedLeft.value.push(selectedLeft.value)
+    matchedRight.value.push(selectedRight.value)
+    playCorrect()
+    hapticSuccess()
+  } else {
+    playIncorrect()
+    hapticError()
+  }
+  selectedLeft.value = null
+  selectedRight.value = null
+}
+
+const allMatched = computed(() => {
+  return props.exercise?.type === 'match' &&
+    matchedLeft.value.length === props.exercise.left.length
+})
+
+function checkMatch() {
+  isCorrect.value = allMatched.value
+  showResult.value = true
+  if (isCorrect.value) {
+    playCorrect()
+  } else {
+    playIncorrect()
+  }
+}
+
+// Listen
+function playAudio() {
+  if (props.exercise?.audioText) {
+    speakText(props.exercise.audioText)
+  }
+}
+
+// Order
+function addWord(word, poolIndex) {
+  if (showResult.value) return
+  hapticTap()
+  playTap()
+  orderedWords.value.push(word)
+  availableWords.value.splice(poolIndex, 1)
+}
+
+function removeWord(index) {
+  if (showResult.value) return
+  const word = orderedWords.value.splice(index, 1)[0]
+  availableWords.value.push(word)
+}
+
+function checkOrder() {
+  const userSentence = orderedWords.value.join(' ').toLowerCase()
+  const correctSentence = props.exercise.answer.toLowerCase()
+  isCorrect.value = userSentence === correctSentence
   showResult.value = true
   if (isCorrect.value) {
     hapticSuccess()
@@ -186,6 +395,7 @@ function continueNext() {
   flex: 1;
 }
 
+/* Choice */
 .options-grid {
   display: grid;
   gap: 1rem;
@@ -244,14 +454,16 @@ function continueNext() {
   vertical-align: middle;
 }
 
+.speak-btn.tiny {
+  width: 24px;
+  height: 24px;
+  font-size: 0.75rem;
+  margin-left: 0.25rem;
+}
+
 .option-btn:hover:not(:disabled) {
   border-color: var(--color-secondary);
   background: var(--color-bg-alt);
-}
-
-.option-btn:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--color-border);
 }
 
 .option-btn.selected {
@@ -283,7 +495,7 @@ function continueNext() {
   cursor: default;
 }
 
-/* Fill-in-the-blank styles */
+/* Fill */
 .fill-container {
   display: flex;
   flex-direction: column;
@@ -372,6 +584,194 @@ function continueNext() {
 .btn-check:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Match */
+.match-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.match-prompt {
+  font-size: 1.1rem;
+  text-align: center;
+  color: var(--color-text);
+}
+
+.match-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.match-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.match-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  color: var(--color-text);
+}
+
+.match-item:hover:not(:disabled) {
+  border-color: var(--color-secondary);
+}
+
+.match-item.selected {
+  border-color: var(--color-secondary);
+  background: var(--color-bg-alt);
+}
+
+.match-item.matched {
+  border-color: var(--color-primary);
+  background: #f0fff0;
+  opacity: 0.6;
+}
+
+:root[data-theme='dark'] .match-item.matched {
+  background: #1a3a1a;
+}
+
+.match-item:disabled {
+  cursor: default;
+}
+
+.match-complete {
+  text-align: center;
+  margin-top: 1rem;
+}
+
+/* Listen */
+.listen-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.listen-prompt {
+  font-size: 1.1rem;
+  text-align: center;
+  color: var(--color-text);
+}
+
+.listen-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--color-secondary);
+  color: white;
+  padding: 1.5rem;
+  border-radius: var(--radius-lg);
+  font-size: 1.25rem;
+  font-weight: bold;
+  box-shadow: 0 4px 0 var(--color-secondary-dark);
+  transition: all 0.1s;
+}
+
+.listen-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--color-secondary-dark);
+}
+
+.listen-icon {
+  font-size: 2rem;
+}
+
+/* Order */
+.order-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.order-prompt {
+  font-size: 1.1rem;
+  color: var(--color-text);
+}
+
+.order-answer-area {
+  min-height: 60px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--color-bg-alt);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  align-items: center;
+}
+
+.order-answer-area.correct {
+  border-color: var(--color-primary);
+  border-style: solid;
+  background: #f0fff0;
+}
+
+.order-answer-area.wrong {
+  border-color: var(--color-danger);
+  border-style: solid;
+  background: #fff0f0;
+}
+
+:root[data-theme='dark'] .order-answer-area.correct {
+  background: #1a3a1a;
+}
+
+:root[data-theme='dark'] .order-answer-area.wrong {
+  background: #3a1a1a;
+}
+
+.order-placeholder {
+  color: var(--color-text-light);
+  font-size: 0.9rem;
+}
+
+.order-word {
+  background: var(--color-secondary);
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.order-words-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.order-word-btn {
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  color: var(--color-text);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.order-word-btn:hover:not(:disabled) {
+  border-color: var(--color-secondary);
+}
+
+.order-word-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Feedback */
