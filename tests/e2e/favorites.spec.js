@@ -39,6 +39,26 @@ test('translation popovers can save a word to favorites', async ({ page }) => {
   expect(saved.some(word => word.bulgarian === 'Съм')).toBe(true)
 })
 
+test('favorites and backup controls fit small screens', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/bulgaro-vibe/')
+  await page.evaluate(() => {
+    localStorage.setItem('bulgaro_favorites', JSON.stringify([{
+      bulgarian: 'Здравейте',
+      french: 'Bonjour',
+      transliteration: 'Zdravejte'
+    }]))
+  })
+
+  await page.goto('/bulgaro-vibe/favorites')
+  await expect(page.locator('.favorite-card')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+  await page.goto('/bulgaro-vibe/settings')
+  await expect(page.getByRole('button', { name: 'Exporter', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
 test('profile provides shortcuts to favorites and review', async ({ page }) => {
   await page.goto('/bulgaro-vibe/profile')
   await expect(page.getByRole('link', { name: /Mes favoris/ })).toBeVisible()

@@ -13,6 +13,10 @@ Application web gamifiée pour apprendre le bulgare depuis le français. Le dép
 - Vies avec recharge progressive et rechargement gratuit.
 - Synthèse vocale bulgare, effets sonores et clavier cyrillique disponible.
 - Mots bulgares cliquables dans les énoncés : traduction, conjugaison au présent et coloration des mots nouveaux.
+- Carnet de favoris local : ajout depuis le dictionnaire ou les popovers, écoute et envoi groupé à la révision.
+- Sauvegarde et restauration de toute la progression dans un fichier JSON validé.
+- Réglage de la vitesse de la synthèse vocale bulgare.
+- Raccourcis favoris et révision depuis le profil, sans alourdir la navigation principale.
 - Navigation principale simplifiée, sans entrée « Révision ».
 - Interface mobile, mode sombre automatique et PWA.
 - Identité visuelle custom : logo SVG, icônes PWA 180/192/512, variante maskable et animations avec respect de `prefers-reduced-motion`.
@@ -43,7 +47,7 @@ npm run test:e2e
 npm run build
 ```
 
-La suite comprend 23 tests unitaires et 36 scénarios Playwright : contenu pédagogique et absence de doublons, stores, progression, vies, gamification, cosmétiques, dictionnaire et couverture de tous les mots des leçons, révision, boutique, réglages, profil, navigation, recherche, accessibilité clavier, assets PWA, animations, hors-ligne, nouvelles leçons, mots interactifs et parcours complet d’une leçon.
+La suite comprend 31 tests unitaires et 41 scénarios Playwright : contenu pédagogique et absence de doublons, stores, progression, vies, gamification, cosmétiques, dictionnaire et couverture de tous les mots des leçons, favoris et révision, export/import de sauvegarde, vitesse vocale, boutique, réglages, profil, navigation, recherche, accessibilité clavier, assets PWA, animations, hors-ligne, affichage mobile, nouvelles leçons, mots interactifs et parcours complet d’une leçon.
 
 Les tests Playwright compilent puis servent automatiquement le build de production sur `127.0.0.1:3100`, afin de tester le véritable artefact déployé, y compris le service worker hors-ligne. Pour installer le navigateur localement :
 
@@ -71,9 +75,10 @@ Site : https://ynerant.github.io/bulgaro-vibe/
 - `src/data/lessons.js` et `lessons-additional.js` : unités, leçons, exercices, vocabulaire et cosmétiques.
 - `src/utils/dictionary.js` : traductions, formes flexionnées et conjugaisons au présent.
 - `src/utils/storage.js` et `review.js` : persistence locale sûre et file de révision.
+- `src/utils/backup.js` : export, validation et restauration des sauvegardes JSON.
 - `src/components/` : logo, navigation commune, quiz, mots interactifs, clavier cyrillique et cartes de leçon.
-- `src/views/` : accueil, leçon, révision, vocabulaire, boutique, profil, réglages et page 404.
-- `src/stores/` : progression, gamification, vies et cosmétiques.
+- `src/views/` : accueil, leçon, révision, favoris, vocabulaire, boutique, profil, réglages et page 404.
+- `src/stores/` : progression, gamification, vies, cosmétiques et favoris.
 - `public/` : PWA, logo et icônes SVG/PNG, service worker avec précache généré au build et redirection SPA pour GitHub Pages.
 - `tests/` : tests unitaires et tests Playwright.
 

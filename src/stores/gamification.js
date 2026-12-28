@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { readStorage, writeStorage, removeStorage } from '../utils/storage.js'
+import { normalizeTtsRate } from '../utils/tts.js'
 
 const STORAGE_KEY = 'bulgaro_gamification'
 const SETTINGS_KEY = 'bulgaro_settings'
@@ -45,6 +46,7 @@ export const useGamificationStore = defineStore('gamification', () => {
   const darkModeAuto = ref(true) // Follow system preference by default
   const soundEnabled = ref(true)
   const ttsEnabled = ref(true)
+  const ttsRate = ref(0.85)
 
   // System theme detection (safe for all browsers)
   let systemDarkQuery = null
@@ -304,6 +306,11 @@ export const useGamificationStore = defineStore('gamification', () => {
     saveSettings()
   }
 
+  function setTtsRate(rate) {
+    ttsRate.value = normalizeTtsRate(rate)
+    saveSettings()
+  }
+
   function applyDarkMode() {
     if (typeof document === 'undefined') return
     if (darkMode.value) {
@@ -336,7 +343,8 @@ export const useGamificationStore = defineStore('gamification', () => {
       darkMode: darkMode.value,
       darkModeAuto: darkModeAuto.value,
       soundEnabled: soundEnabled.value,
-      ttsEnabled: ttsEnabled.value
+      ttsEnabled: ttsEnabled.value,
+      ttsRate: ttsRate.value
     })
   }
 
@@ -366,6 +374,9 @@ export const useGamificationStore = defineStore('gamification', () => {
       darkMode.value = settings.darkMode === true
       soundEnabled.value = settings.soundEnabled !== false
       ttsEnabled.value = settings.ttsEnabled !== false
+      ttsRate.value = normalizeTtsRate(settings.ttsRate)
+    } else {
+      ttsRate.value = 0.85
     }
     if (darkModeAuto.value) {
       applySystemTheme()
@@ -393,6 +404,7 @@ export const useGamificationStore = defineStore('gamification', () => {
     darkModeAuto.value = true
     soundEnabled.value = true
     ttsEnabled.value = true
+    ttsRate.value = 0.85
     if (systemDarkQuery) applySystemTheme()
     else applyDarkMode()
     removeStorage(STORAGE_KEY)
@@ -414,6 +426,7 @@ export const useGamificationStore = defineStore('gamification', () => {
     darkModeAuto,
     soundEnabled,
     ttsEnabled,
+    ttsRate,
     // Computed
     level,
     xpForNextLevel,
@@ -435,6 +448,7 @@ export const useGamificationStore = defineStore('gamification', () => {
     toggleDarkModeAuto,
     toggleSound,
     toggleTts,
+    setTtsRate,
     loadFromStorage,
     reset
   }

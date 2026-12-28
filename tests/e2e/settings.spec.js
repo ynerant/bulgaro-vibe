@@ -33,10 +33,15 @@ test('sound and speech settings toggle and persist', async ({ page }) => {
   await expect(soundToggle).not.toHaveClass(/active/)
   await ttsToggle.click()
   await expect(ttsToggle).not.toHaveClass(/active/)
+  await page.locator('#tts-rate').selectOption('0.65')
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bulgaro_settings')))
   expect(saved.soundEnabled).toBe(false)
   expect(saved.ttsEnabled).toBe(false)
+  expect(saved.ttsRate).toBe(0.65)
+
+  await page.reload()
+  await expect(page.locator('#tts-rate')).toHaveValue('0.65')
 })
 
 test('automatic dark mode can be switched to manual mode', async ({ page }) => {
@@ -57,6 +62,7 @@ test('reset all clears every Bulgaro data key', async ({ page }) => {
     localStorage.setItem('bulgaro_lives', JSON.stringify({ hearts: 2, lastRecharge: Date.now() }))
     localStorage.setItem('bulgaro_cosmetics', JSON.stringify({ owned: ['frame-gold'] }))
     localStorage.setItem('bulgaro_review', JSON.stringify([{ key: 'word' }]))
+    localStorage.setItem('bulgaro_favorites', JSON.stringify([{ key: 'word' }]))
   })
   page.on('dialog', dialog => dialog.accept())
   await page.locator('.btn-danger').click()
@@ -66,7 +72,8 @@ test('reset all clears every Bulgaro data key', async ({ page }) => {
     'bulgaro_settings',
     'bulgaro_lives',
     'bulgaro_cosmetics',
-    'bulgaro_review'
+    'bulgaro_review',
+    'bulgaro_favorites'
   ].map(key => [key, localStorage.getItem(key)]))
   for (const [key, value] of keys) expect(value, key).toBeNull()
 

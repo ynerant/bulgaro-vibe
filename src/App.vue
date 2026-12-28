@@ -11,7 +11,7 @@ import { useCosmeticsStore } from './stores/cosmetics'
 import { useLivesStore } from './stores/lives'
 import { useFavoritesStore } from './stores/favorites'
 import { setSoundEnabled } from './utils/sounds'
-import { setTtsEnabled } from './utils/tts'
+import { setTtsEnabled, setTtsRate } from './utils/tts'
 
 const gamification = useGamificationStore()
 const cosmetics = useCosmeticsStore()
@@ -27,6 +27,7 @@ onMounted(() => {
   favorites.load()
   setSoundEnabled(gamification.soundEnabled)
   setTtsEnabled(gamification.ttsEnabled)
+  setTtsRate(gamification.ttsRate)
   // Apply system theme on load
   if (gamification.darkModeAuto && window.matchMedia) {
     try {
