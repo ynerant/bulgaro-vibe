@@ -38,13 +38,13 @@ npx playwright install --with-deps chromium
 
 `src/data/lessons.js` exporte le catalogue complet :
 
-- 8 unités et 36 leçons au total, dont 4 unités et 18 leçons dans `src/data/lessons-additional.js`.
-- Les nouvelles leçons utilisent des générateurs d’exercices homogènes.
+- 22 unités et 200 leçons au total, dont 4 unités et 18 leçons dans `src/data/lessons-additional.js` et 14 unités et 164 leçons dans `src/data/curriculum.js`.
+- Les nouvelles leçons utilisent des générateurs d’exercices homogènes ; `curriculum.js` génère aussi les phrases, les écoutes et les associations sans doublon.
 - 12 exercices par leçon.
 - Les types `choice`, `match`, `listen` et `order`.
 - Des associations de 4 paires et des mots piégeux (`traps`) pour les compositions.
 - Les cosmétiques dans le même fichier.
-- `makeLesson` conserve aussi le tableau `vocabulary` de chaque leçon pour alimenter le dictionnaire.
+- `makeLesson` conserve aussi le tableau `vocabulary` de chaque leçon pour alimenter le dictionnaire et accepte `listenPhrases` pour générer deux écoutes de phrases complètes.
 
 `src/utils/dictionary.js` construit les traductions depuis les exercices et ce vocabulaire, puis ajoute les formes flexionnées et les conjugaisons au présent. `src/components/BulgarianText.vue` rend les mots bulgares cliquables, affiche le popup de traduction et colorie les mots nouveaux pendant une leçon inachevée. Les verbes restent des tokens individuels pour que leur conjugaison soit accessible même dans une phrase.
 

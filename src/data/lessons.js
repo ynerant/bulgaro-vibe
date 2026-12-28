@@ -1,4 +1,5 @@
 import { additionalUnits, additionalLessons } from './lessons-additional.js'
+import { curriculumUnits, curriculumLessons } from './curriculum.js'
 
 const baseUnits = [
   {
@@ -35,7 +36,7 @@ const baseUnits = [
   }
 ]
 
-export const units = [...baseUnits, ...additionalUnits]
+export const units = [...baseUnits, ...additionalUnits, ...curriculumUnits]
 
 export const cosmetics = [
   { id: 'theme-ocean', name: 'Thème Océan', type: 'theme', price: 100, icon: '🌊', description: 'Palette bleues apaisantes' },
@@ -441,4 +442,4 @@ const baseLessons = [
   }
 ]
 
-export const lessons = [...baseLessons, ...additionalLessons]
+export const lessons = [...baseLessons, ...additionalLessons, ...curriculumLessons]
