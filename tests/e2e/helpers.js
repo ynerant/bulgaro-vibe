@@ -7,6 +7,7 @@ export async function openHome(page) {
 }
 
 export async function clickExact(locator, text) {
+  await expect(locator.first()).toBeVisible()
   const count = await locator.count()
   for (let index = 0; index < count; index++) {
     const item = locator.nth(index)

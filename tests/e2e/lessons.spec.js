@@ -24,6 +24,27 @@ test('a complete lesson works through every exercise type', async ({ page }) => 
   await expect(page.locator('.path-node:not(.locked)')).toHaveCount(2)
 })
 
+test('a newly added lesson is playable from start to finish', async ({ page }) => {
+  const lessonIndex = lessons.findIndex(lesson => lesson.id === 'city')
+  const lesson = lessons[lessonIndex]
+  await page.goto('/bulgaro-vibe/')
+  await seedProgress(page, lessons.slice(0, lessonIndex).map(item => item.id))
+  await page.goto('/bulgaro-vibe/lesson/city')
+
+  for (const exercise of lesson.exercises) {
+    await expect(page.locator('.exercise-container')).toBeVisible()
+    if (exercise.type === 'match') {
+      await expect(page.locator('.match-column').nth(0).locator('.match-item')).toHaveCount(4)
+      await expect(page.locator('.match-column').nth(1).locator('.match-item')).toHaveCount(4)
+    }
+    await answerCurrentExercise(page, exercise)
+  }
+
+  await expect(page.locator('.completion-screen')).toBeVisible()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bulgaro_progress')))
+  expect(saved.city.completed).toBe(true)
+})
+
 test('all lessons render with seeded progression', async ({ page }) => {
   await page.goto('/bulgaro-vibe/')
   await seedProgress(page, lessons.map(lesson => lesson.id))

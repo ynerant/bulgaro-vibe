@@ -1,4 +1,6 @@
-export const units = [
+import { additionalUnits, additionalLessons } from './lessons-additional.js'
+
+const baseUnits = [
   {
     id: 'unit-1',
     title: 'Les fondations',
@@ -33,6 +35,8 @@ export const units = [
   }
 ]
 
+export const units = [...baseUnits, ...additionalUnits]
+
 export const cosmetics = [
   { id: 'theme-ocean', name: 'Thème Océan', type: 'theme', price: 100, icon: '🌊', description: 'Palette bleues apaisantes' },
   { id: 'theme-sunset', name: 'Thème Coucher de soleil', type: 'theme', price: 100, icon: '🌅', description: 'Oranges et roses chaleureux' },
@@ -44,7 +48,7 @@ export const cosmetics = [
   { id: 'mascot-dragon', name: 'Mascote dragon', type: 'mascot', price: 200, icon: '🐉', description: 'Un dragon mythique' }
 ]
 
-export const lessons = [
+const baseLessons = [
   // ═══════════════════════════════════════════════
   // UNIT 1 — LES FONDATIONS
   // ═══════════════════════════════════════════════
@@ -436,3 +440,5 @@ export const lessons = [
     ]
   }
 ]
+
+export const lessons = [...baseLessons, ...additionalLessons]
