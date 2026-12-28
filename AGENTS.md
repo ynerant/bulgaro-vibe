@@ -71,6 +71,7 @@ La règle de déblocage est centralisée dans `src/stores/progress.js` avec `isL
 - `public/icons/logo.svg` est le logo complet ; `icon.svg` et `icon-maskable.svg` sont les sources des PNG 180/192/512. Régénérer les PNG avec `npm run icons`.
 - `AppLogo.vue` utilise `import.meta.env.BASE_URL` pour charger le logo sans faire échouer la résolution Vite.
 - Les animations du logo, du parcours et des validations sont désactivées avec `prefers-reduced-motion`.
+- Les popups de traduction flottent près du mot cliqué, se repositionnent au scroll ou au redimensionnement et se ferment au clic extérieur.
 
 ### Routing GitHub Pages
 
