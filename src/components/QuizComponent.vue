@@ -6,12 +6,16 @@
         v-for="(option, index) in shuffledOptions"
         :key="index"
         class="option-btn"
+        role="button"
+        tabindex="0"
         :class="{
           selected: selectedIndex === index,
           correct: showResult && option.isCorrect,
           wrong: showResult && selectedIndex === index && !option.isCorrect
         }"
         @click="selectOption(index, option)"
+        @keydown.enter.prevent="selectOption(index, option)"
+        @keydown.space.prevent="selectOption(index, option)"
       >
         <span class="option-text"><BulgarianText :text="option.text" :new-words="newWords" /></span>
       </div>
@@ -64,8 +68,12 @@
             v-for="(item, i) in exercise.left"
             :key="'L' + i"
             class="match-item"
+            role="button"
+            tabindex="0"
             :class="{ selected: selectedLeft === i, matched: matchedLeft.includes(i) }"
             @click="selectLeft(i, item.text)"
+            @keydown.enter.prevent="selectLeft(i, item.text)"
+            @keydown.space.prevent="selectLeft(i, item.text)"
           >
             <BulgarianText :text="item.text" :new-words="newWords" />
           </div>
@@ -75,8 +83,12 @@
             v-for="(item, i) in shuffledRight"
             :key="'R' + i"
             class="match-item"
+            role="button"
+            tabindex="0"
             :class="{ selected: selectedRight === i, matched: matchedRight.includes(i) }"
             @click="selectRight(i, item.text)"
+            @keydown.enter.prevent="selectRight(i, item.text)"
+            @keydown.space.prevent="selectRight(i, item.text)"
           >
             <BulgarianText :text="item.text" :new-words="newWords" />
           </div>
@@ -99,12 +111,16 @@
           v-for="(option, index) in shuffledOptions"
           :key="index"
           class="option-btn"
+          role="button"
+          tabindex="0"
           :class="{
             selected: selectedIndex === index,
             correct: showResult && option.isCorrect,
             wrong: showResult && selectedIndex === index && !option.isCorrect
           }"
           @click="selectOption(index, option)"
+          @keydown.enter.prevent="selectOption(index, option)"
+          @keydown.space.prevent="selectOption(index, option)"
         >
           <BulgarianText :text="option.text" :new-words="newWords" />
         </div>
@@ -119,7 +135,11 @@
           v-for="(word, i) in orderedWords"
           :key="i"
           class="order-word"
+          role="button"
+          tabindex="0"
           @click="removeWord(i)"
+          @keydown.enter.prevent="removeWord(i)"
+          @keydown.space.prevent="removeWord(i)"
         >
           <BulgarianText :text="word" :new-words="newWords" />
         </span>
@@ -130,8 +150,12 @@
           v-for="(word, i) in availableWords"
           :key="'pool-' + i"
           class="order-word-btn"
+          role="button"
+          tabindex="0"
           :class="{ trap: word.trap }"
           @click="addWord(word, i)"
+          @keydown.enter.prevent="addWord(word, i)"
+          @keydown.space.prevent="addWord(word, i)"
         >
           <BulgarianText :text="word.text" :new-words="newWords" />
         </div>
@@ -155,7 +179,7 @@
         <strong>{{ isCorrect ? 'Correct !' : 'Incorrect' }}</strong>
         <p>{{ exercise.explanation }}</p>
       </div>
-      <button class="btn-continue" @click="continueNext">Continuer</button>
+      <button class="btn-continue" :disabled="answerEmitted" @click="continueNext">Continuer</button>
     </div>
   </div>
 </template>
@@ -191,6 +215,8 @@ const selectedLeft = ref(null)
 const selectedRight = ref(null)
 const matchedLeft = ref([])
 const matchedRight = ref([])
+const matchMistakes = ref(0)
+const answerEmitted = ref(false)
 
 const orderedWords = ref([])
 const availableWords = ref([])
@@ -242,6 +268,8 @@ watch(() => props.exercise, (newEx) => {
   selectedRight.value = null
   matchedLeft.value = []
   matchedRight.value = []
+  matchMistakes.value = 0
+  answerEmitted.value = false
   orderedWords.value = []
   
   if (!newEx) return
@@ -364,6 +392,7 @@ function tryMatch() {
     playCorrect()
     hapticSuccess()
   } else {
+    matchMistakes.value++
     playIncorrect()
     hapticError()
   }
@@ -377,7 +406,7 @@ const allMatched = computed(() => {
 })
 
 function checkMatch() {
-  isCorrect.value = allMatched.value
+  isCorrect.value = allMatched.value && matchMistakes.value === 0
   showResult.value = true
   if (isCorrect.value) {
     playCorrect()
@@ -428,6 +457,8 @@ function checkOrder() {
 }
 
 function continueNext() {
+  if (answerEmitted.value) return
+  answerEmitted.value = true
   hapticTap()
   playTap()
   emit('answer', isCorrect.value)
@@ -786,10 +817,6 @@ function continueNext() {
 
 .order-word-btn:hover {
   border-color: var(--color-secondary);
-}
-
-.order-word-btn.trap {
-  border-style: dashed;
 }
 
 .feedback {

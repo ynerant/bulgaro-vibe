@@ -40,6 +40,33 @@ test('lesson catalog is complete and exercises are valid', () => {
   }
 })
 
+test('lesson exercises do not repeat the same semantic prompt', () => {
+  const normalize = value => String(value ?? '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const seen = new Map()
+
+  for (const lesson of lessons) {
+    for (const [index, exercise] of lesson.exercises.entries()) {
+      let signature
+      if (exercise.type === 'order') {
+        signature = `order:${normalize(exercise.answer)}`
+      } else if (exercise.type === 'listen') {
+        signature = `listen:${normalize(exercise.audioText)}:${normalize(exercise.options[exercise.correct])}`
+      } else if (exercise.type === 'choice') {
+        signature = `choice:${normalize(exercise.prompt)}:${normalize(exercise.options.join('|'))}`
+      } else {
+        signature = `match:${normalize(exercise.left.map(item => item.text).join('|'))}`
+      }
+      const location = `${lesson.id}/${index}`
+      assert.ok(!seen.has(signature), `Duplicate exercise ${location} and ${seen.get(signature)}`)
+      seen.set(signature, location)
+    }
+  }
+})
+
 test('units, lesson IDs, cosmetics and exercise types are coherent', () => {
   const lessonIds = lessons.map(lesson => lesson.id)
   assert.equal(new Set(lessonIds).size, lessonIds.length)

@@ -6,7 +6,12 @@
         v-else
         class="bulgarian-word"
         :class="{ 'word-new': newWords }"
+        lang="bg"
+        role="button"
+        tabindex="0"
         @click="selectWord(token, $event)"
+        @keydown.enter.prevent.stop="selectWord(token, $event)"
+        @keydown.space.prevent.stop="selectWord(token, $event)"
       >{{ token.text }}</span>
     </template>
   </span>

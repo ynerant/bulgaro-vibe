@@ -50,6 +50,8 @@ npx playwright install --with-deps chromium
 
 `src/components/QuizComponent.vue` gère l’affichage et le mélange des options. `src/components/CyrillicKeyboard.vue` est disponible pour les réponses à saisir, même si les leçons actuelles privilégient les choix et les associations.
 
+`src/components/BottomNav.vue` factorise la navigation principale et son état actif ; `src/views/NotFound.vue` gère les routes inconnues.
+
 ### État local
 
 Tout est persisté dans `localStorage` :
@@ -58,7 +60,7 @@ Tout est persisté dans `localStorage` :
 - `bulgaro_gamification` et `bulgaro_settings` : XP, gemmes, séries, quêtes et réglages.
 - `bulgaro_lives` : vies et dernier rechargement.
 - `bulgaro_cosmetics` : cosmétiques possédés et équipés.
-- `bulgaro_review` : mots à réviser, géré depuis `Lesson.vue`.
+- `bulgaro_review` : mots à réviser, géré depuis `Lesson.vue` et `Review.vue` avec `src/utils/review.js` et `src/utils/storage.js`.
 
 La règle de déblocage est centralisée dans `src/stores/progress.js` avec `isLessonUnlocked()`. `Home.vue` bloque les clics sur les nœuds verrouillés et `Lesson.vue` bloque aussi les URL directes.
 
@@ -67,7 +69,7 @@ La règle de déblocage est centralisée dans `src/stores/progress.js` avec `isL
 - `Home.vue` affiche le parcours avec une courbe SVG douce et des nœuds décalés horizontalement.
 - La navigation bas est `position: fixed` ; conserver le padding bas `calc(6rem + env(safe-area-inset-bottom))` sur les conteneurs principaux.
 - Le mode sombre suit `prefers-color-scheme` lorsque le réglage automatique est actif.
-- `public/manifest.json`, `public/sw.js` et les icônes constituent la PWA. Le service worker est enregistré uniquement en production.
+- `public/manifest.json`, `public/sw.js` et les icônes constituent la PWA. Le service worker est enregistré uniquement en production. Le plugin `precacheServiceWorker` de `vite.config.js` injecte dans `dist/sw.js` tous les assets du build ; la lecture du cache ignore `Vary` pour fonctionner aussi avec les modules CORS.
 - `public/icons/logo.svg` est le logo complet ; `icon.svg` et `icon-maskable.svg` sont les sources des PNG 180/192/512. Régénérer les PNG avec `npm run icons`.
 - `AppLogo.vue` utilise `import.meta.env.BASE_URL` pour charger le logo sans faire échouer la résolution Vite.
 - Les animations du logo, du parcours et des validations sont désactivées avec `prefers-reduced-motion`.
@@ -84,9 +86,9 @@ Ne pas remplacer ce mécanisme par une branche `gh-pages` : le déploiement se f
 
 ## Tests et CI
 
-- `npm test` exécute 16 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, dictionnaire et couverture de tous les mots des leçons, progression, vies, gamification, cosmétiques et assets PWA.
-- `npm run test:e2e` exécute 28 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation sans « Révision », dictionnaire, conjugaison dans une phrase, mots nouveaux, révision, boutique, réglages, profil, vies, assets, animations, rendu de toutes les leçons, nouvelle leçon complète et parcours complet d’une leçon.
-- La configuration Playwright démarre Vite sur `127.0.0.1:3000` et utilise le base `/bulgaro-vibe/`.
+- `npm test` exécute 23 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, absence de doublons, dictionnaire et couverture de tous les mots des leçons, progression, vies, gamification, cosmétiques, stockage et assets PWA.
+- `npm run test:e2e` exécute 36 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation sans « Révision », recherche, clavier, dictionnaires et conjugaisons, révision, boutique, réglages, profil, vies, assets, animations, hors-ligne, rendu de toutes les leçons, nouvelle leçon complète, retries/XP et parcours complet d’une leçon.
+- La configuration Playwright compile puis démarre `vite preview` sur `127.0.0.1:3100` et utilise la base `/bulgaro-vibe/` ; les tests visent donc le build de production, pas le serveur de développement.
 - `.github/workflows/test.yml` exécute les tests unitaires, installe Chromium, exécute Playwright puis build sur les pull requests.
 - `.github/workflows/deploy.yml` exécute les mêmes vérifications avant le build et le déploiement sur `main`.
 

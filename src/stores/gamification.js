@@ -1,8 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { readStorage, writeStorage, removeStorage } from '../utils/storage.js'
 
 const STORAGE_KEY = 'bulgaro_gamification'
 const SETTINGS_KEY = 'bulgaro_settings'
+
+function numberOr(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+}
 
 export const useGamificationStore = defineStore('gamification', () => {
   // Core stats
@@ -11,6 +16,9 @@ export const useGamificationStore = defineStore('gamification', () => {
   const totalXP = ref(0)
   const lastActiveDate = ref(null)
   const streakFreezes = ref(1) // Start with 1 freeze
+  const lessonsCompleted = ref(0)
+  const perfectLessons = ref(0)
+  const questsClaimed = ref(0)
 
   // Daily quests
   const dailyQuests = ref([])
@@ -71,6 +79,7 @@ export const useGamificationStore = defineStore('gamification', () => {
 
   // Actions
   function addXP(amount) {
+    generateDailyQuests()
     totalXP.value += amount
     checkBadges()
     checkQuests('xp', amount)
@@ -160,7 +169,13 @@ export const useGamificationStore = defineStore('gamification', () => {
     ]
 
     // Pick 3 random quests
-    const shuffled = [...questTemplates].sort(() => Math.random() - 0.5)
+    const shuffled = [...questTemplates]
+    for (let index = shuffled.length - 1; index > 0; index--) {
+      const target = Math.floor(Math.random() * (index + 1))
+      const temporary = shuffled[index]
+      shuffled[index] = shuffled[target]
+      shuffled[target] = temporary
+    }
     dailyQuests.value = shuffled.slice(0, 3).map(q => ({
       ...q,
       progress: 0,
@@ -182,22 +197,37 @@ export const useGamificationStore = defineStore('gamification', () => {
   }
 
   function claimQuestReward(questId) {
+    generateDailyQuests()
     const quest = dailyQuests.value.find(q => q.id === questId)
     if (quest && quest.completed && !quest.claimed) {
       quest.claimed = true
+      questsClaimed.value++
       addGems(quest.reward)
       addXP(quest.reward * 2)
       checkBadges()
+      saveToStorage()
       return quest.reward
     }
     return 0
   }
 
   function recordLessonComplete(perfect = false) {
+    generateDailyQuests()
+    updateStreak()
+    lessonsCompleted.value++
+    if (perfect) perfectLessons.value++
     checkQuests('lessons', 1)
     if (perfect) {
       checkQuests('perfect', 1)
     }
+    checkQuests('streak', 1)
+    checkBadges()
+    saveToStorage()
+  }
+
+  function recordReview(count = 1) {
+    generateDailyQuests()
+    checkQuests('review', count)
     checkBadges()
     saveToStorage()
   }
@@ -208,7 +238,7 @@ export const useGamificationStore = defineStore('gamification', () => {
       if (badge.earned) return
       switch (badge.id) {
         case 'first_lesson':
-          if (totalXP.value >= 10) badge.earned = true
+          if (lessonsCompleted.value >= 1) badge.earned = true
           break
         case 'streak_3':
           if (streak.value >= 3) badge.earned = true
@@ -232,10 +262,16 @@ export const useGamificationStore = defineStore('gamification', () => {
           if (totalXP.value >= 5000) badge.earned = true
           break
         case 'lessons_5':
+          if (lessonsCompleted.value >= 5) badge.earned = true
+          break
         case 'lessons_10':
+          if (lessonsCompleted.value >= 10) badge.earned = true
+          break
         case 'perfect_lesson':
+          if (perfectLessons.value >= 1) badge.earned = true
+          break
         case 'quest_master':
-          // These are checked elsewhere
+          if (questsClaimed.value >= 10) badge.earned = true
           break
       }
     })
@@ -269,6 +305,7 @@ export const useGamificationStore = defineStore('gamification', () => {
   }
 
   function applyDarkMode() {
+    if (typeof document === 'undefined') return
     if (darkMode.value) {
       document.documentElement.setAttribute('data-theme', 'dark')
     } else {
@@ -284,46 +321,52 @@ export const useGamificationStore = defineStore('gamification', () => {
       totalXP: totalXP.value,
       lastActiveDate: lastActiveDate.value,
       streakFreezes: streakFreezes.value,
+      lessonsCompleted: lessonsCompleted.value,
+      perfectLessons: perfectLessons.value,
+      questsClaimed: questsClaimed.value,
       dailyQuests: dailyQuests.value,
       lastQuestReset: lastQuestReset.value,
       badges: badges.value
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    writeStorage(STORAGE_KEY, data)
   }
 
   function saveSettings() {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+    writeStorage(SETTINGS_KEY, {
       darkMode: darkMode.value,
       darkModeAuto: darkModeAuto.value,
       soundEnabled: soundEnabled.value,
       ttsEnabled: ttsEnabled.value
-    }))
+    })
   }
 
   function loadFromStorage() {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored) {
-      const data = JSON.parse(stored)
-      streak.value = data.streak || 0
-      gems.value = data.gems ?? 50
-      totalXP.value = data.totalXP || 0
-      lastActiveDate.value = data.lastActiveDate || null
-      streakFreezes.value = data.streakFreezes ?? 1
-      dailyQuests.value = data.dailyQuests || []
-      lastQuestReset.value = data.lastQuestReset || null
-      badges.value = data.badges || badges.value
+    const data = readStorage(STORAGE_KEY, null)
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      streak.value = Math.max(0, numberOr(data.streak, 0))
+      gems.value = Math.max(0, numberOr(data.gems, 50))
+      totalXP.value = Math.max(0, numberOr(data.totalXP, 0))
+      lastActiveDate.value = typeof data.lastActiveDate === 'string' ? data.lastActiveDate : null
+      streakFreezes.value = Math.max(0, numberOr(data.streakFreezes, 1))
+      lessonsCompleted.value = Math.max(0, numberOr(data.lessonsCompleted, 0))
+      perfectLessons.value = Math.max(0, numberOr(data.perfectLessons, 0))
+      questsClaimed.value = Math.max(0, numberOr(data.questsClaimed, 0))
+      dailyQuests.value = Array.isArray(data.dailyQuests) ? data.dailyQuests : []
+      lastQuestReset.value = typeof data.lastQuestReset === 'string' ? data.lastQuestReset : null
+      const savedBadges = Array.isArray(data.badges) ? data.badges : []
+      badges.value = badges.value.map(badge => {
+        const saved = savedBadges.find(item => item?.id === badge.id)
+        return saved ? { ...badge, earned: Boolean(saved.earned) } : badge
+      })
     }
 
-    // Load settings
-    const settings = localStorage.getItem(SETTINGS_KEY)
-    if (settings) {
-      const s = JSON.parse(settings)
-      darkModeAuto.value = s.darkModeAuto !== false // default true
-      darkMode.value = s.darkMode || false
-      soundEnabled.value = s.soundEnabled !== false
-      ttsEnabled.value = s.ttsEnabled !== false
+    const settings = readStorage(SETTINGS_KEY, null)
+    if (settings && typeof settings === 'object' && !Array.isArray(settings)) {
+      darkModeAuto.value = settings.darkModeAuto !== false
+      darkMode.value = settings.darkMode === true
+      soundEnabled.value = settings.soundEnabled !== false
+      ttsEnabled.value = settings.ttsEnabled !== false
     }
-    // Apply system theme if auto mode is on
     if (darkModeAuto.value) {
       applySystemTheme()
     } else {
@@ -340,11 +383,20 @@ export const useGamificationStore = defineStore('gamification', () => {
     totalXP.value = 0
     lastActiveDate.value = null
     streakFreezes.value = 1
+    lessonsCompleted.value = 0
+    perfectLessons.value = 0
+    questsClaimed.value = 0
     dailyQuests.value = []
     lastQuestReset.value = null
-    badges.value.forEach(b => b.earned = false)
-    localStorage.removeItem(STORAGE_KEY)
-    localStorage.removeItem(SETTINGS_KEY)
+    badges.value.forEach(badge => { badge.earned = false })
+    darkMode.value = false
+    darkModeAuto.value = true
+    soundEnabled.value = true
+    ttsEnabled.value = true
+    if (systemDarkQuery) applySystemTheme()
+    else applyDarkMode()
+    removeStorage(STORAGE_KEY)
+    removeStorage(SETTINGS_KEY)
   }
 
   return {
@@ -353,6 +405,9 @@ export const useGamificationStore = defineStore('gamification', () => {
     gems,
     totalXP,
     streakFreezes,
+    lessonsCompleted,
+    perfectLessons,
+    questsClaimed,
     dailyQuests,
     badges,
     darkMode,
@@ -374,6 +429,7 @@ export const useGamificationStore = defineStore('gamification', () => {
     generateDailyQuests,
     claimQuestReward,
     recordLessonComplete,
+    recordReview,
     checkBadges,
     toggleDarkMode,
     toggleDarkModeAuto,

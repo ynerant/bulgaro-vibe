@@ -4,6 +4,7 @@
       <button
         v-for="letter in row"
         :key="letter"
+        type="button"
         class="kb-key"
         @click="insertLetter(letter)"
       >
@@ -11,14 +12,18 @@
       </button>
       <button
         v-if="rowIndex === keyboardRows.length - 1"
+        type="button"
         class="kb-key kb-key-wide"
+        aria-label="Insérer une espace"
         @click="insertSpace"
       >
         Espace
       </button>
       <button
         v-if="rowIndex === keyboardRows.length - 1"
+        type="button"
         class="kb-key kb-key-wide"
+        aria-label="Effacer le dernier caractère"
         @click="backspace"
       >
         ⌫

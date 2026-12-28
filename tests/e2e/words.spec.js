@@ -54,6 +54,22 @@ test('new words are colored only while the lesson is unfinished', async ({ page 
   await expect(page.locator('.bulgarian-word.word-new')).toHaveCount(0)
 })
 
+test('Bulgarian words and exercise options work with the keyboard', async ({ page }) => {
+  await openUnfinishedVerbsLesson(page)
+  const word = page.locator('.option-btn .bulgarian-word').filter({ hasText: 'Съм' }).first()
+  await word.focus()
+  await page.keyboard.press('Enter')
+
+  await expect(page.locator('.word-popover')).toBeVisible()
+  await expect(page.locator('.feedback')).toHaveCount(0)
+  await page.locator('.word-popover-close').click()
+
+  const option = page.locator('.option-btn').first()
+  await option.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.feedback')).toBeVisible()
+})
+
 test('clicking a verb inside a sentence shows its conjugation', async ({ page }) => {
   await openUnfinishedVerbsLesson(page)
   const lesson = lessons.find(item => item.id === 'verbs')

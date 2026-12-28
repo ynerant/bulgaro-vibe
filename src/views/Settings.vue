@@ -1,7 +1,7 @@
 <template>
   <div class="settings">
     <header class="settings-header">
-      <button class="back-btn" @click="goBack">←</button>
+      <button class="back-btn" aria-label="Retour au profil" @click="goBack">←</button>
       <h1>Paramètres</h1>
     </header>
 
@@ -19,6 +19,9 @@
           <button
             class="toggle-btn"
             :class="{ active: gamification.darkModeAuto }"
+            role="switch"
+            :aria-checked="gamification.darkModeAuto"
+            aria-label="Mode sombre auto"
             @click="gamification.toggleDarkModeAuto()"
           >
             <span class="toggle-slider"></span>
@@ -35,6 +38,9 @@
           <button
             class="toggle-btn"
             :class="{ active: gamification.darkMode }"
+            role="switch"
+            :aria-checked="gamification.darkMode"
+            aria-label="Mode sombre manuel"
             @click="gamification.toggleDarkMode()"
           >
             <span class="toggle-slider"></span>
@@ -55,6 +61,9 @@
           <button
             class="toggle-btn"
             :class="{ active: gamification.soundEnabled }"
+            role="switch"
+            :aria-checked="gamification.soundEnabled"
+            aria-label="Effets sonores"
             @click="toggleSound"
           >
             <span class="toggle-slider"></span>
@@ -71,6 +80,9 @@
           <button
             class="toggle-btn"
             :class="{ active: gamification.ttsEnabled }"
+            role="switch"
+            :aria-checked="gamification.ttsEnabled"
+            aria-label="Synthèse vocale"
             @click="toggleTts"
           >
             <span class="toggle-slider"></span>
@@ -96,6 +108,7 @@
             💎 20
           </button>
         </div>
+        <p v-if="freezeMessage" class="setting-feedback" role="status">{{ freezeMessage }}</p>
       </section>
 
       <section class="setting-group danger-zone">
@@ -104,36 +117,31 @@
       </section>
     </main>
 
-    <nav class="bottom-nav">
-      <RouterLink to="/" class="nav-item">
-        <span class="nav-icon">🏠</span>
-        <span>Accueil</span>
-      </RouterLink>
-      <RouterLink to="/vocabulary" class="nav-item">
-        <span class="nav-icon">📖</span>
-        <span>Dico</span>
-      </RouterLink>
-      <RouterLink to="/profile" class="nav-item active">
-        <span class="nav-icon">👤</span>
-        <span>Profil</span>
-      </RouterLink>
-    </nav>
+    <BottomNav />
   </div>
 </template>
 
 <script setup>
+import { ref, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
+import { useLivesStore } from '../stores/lives'
+import { useCosmeticsStore } from '../stores/cosmetics'
+import { removeStorage } from '../utils/storage'
+import BottomNav from '../components/BottomNav.vue'
 import { setSoundEnabled } from '../utils/sounds'
 import { setTtsEnabled } from '../utils/tts'
 
 const router = useRouter()
 const gamification = useGamificationStore()
 const progress = useProgressStore()
+const lives = useLivesStore()
+const cosmetics = useCosmeticsStore()
+const freezeMessage = ref('')
 
 // Sync settings with utils
-gamification.$subscribe((mutation, state) => {
+const unsubscribe = gamification.$subscribe((mutation, state) => {
   setSoundEnabled(gamification.soundEnabled)
   setTtsEnabled(gamification.ttsEnabled)
 }, { flush: 'sync' })
@@ -141,6 +149,7 @@ gamification.$subscribe((mutation, state) => {
 // Initial sync
 setSoundEnabled(gamification.soundEnabled)
 setTtsEnabled(gamification.ttsEnabled)
+onBeforeUnmount(unsubscribe)
 
 function goBack() {
   router.push({ name: 'profile' })
@@ -157,15 +166,20 @@ function toggleTts() {
 }
 
 function buyFreeze() {
-  if (gamification.buyStreakFreeze()) {
-    // Success feedback could go here
-  }
+  freezeMessage.value = gamification.buyStreakFreeze()
+    ? 'Gel de série ajouté à votre inventaire.'
+    : 'Vous n’avez pas assez de gemmes.'
 }
 
 function resetAll() {
   if (confirm('Êtes-vous sûr de vouloir effacer toutes vos données ? Cette action est irréversible.')) {
     gamification.reset()
     progress.reset()
+    lives.reset()
+    cosmetics.reset()
+    removeStorage('bulgaro_review')
+    setSoundEnabled(true)
+    setTtsEnabled(true)
     router.push({ name: 'home' })
   }
 }
@@ -249,6 +263,12 @@ function resetAll() {
   color: var(--color-text-light);
 }
 
+.setting-feedback {
+  margin-top: 0.5rem;
+  color: var(--color-secondary);
+  font-size: 0.875rem;
+}
+
 .toggle-btn {
   width: 50px;
   height: 28px;
@@ -306,38 +326,8 @@ function resetAll() {
   font-weight: bold;
 }
 
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  background: var(--color-card);
-  border-top: 2px solid var(--color-border);
-  padding: 0.5rem;
-  z-index: 10;
-}
 
-.nav-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem;
-  color: var(--color-text-light);
-  border-radius: var(--radius-sm);
-}
 
-.nav-item.active {
-  color: var(--color-secondary);
-}
 
-.nav-icon {
-  font-size: 1.5rem;
-}
 
-.nav-item span:last-child {
-  font-size: 0.75rem;
-}
 </style>

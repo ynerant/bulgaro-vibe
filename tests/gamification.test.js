@@ -62,3 +62,31 @@ test('streak freezes, audio settings and reset work', () => {
   assert.equal(storage.getItem('bulgaro_gamification'), null)
   assert.equal(storage.getItem('bulgaro_settings'), null)
 })
+
+test('lesson and review activity updates quests and badges', () => {
+  setupStore()
+  const gamification = useGamificationStore()
+  gamification.generateDailyQuests()
+  gamification.dailyQuests = [{
+    id: 'review_words',
+    name: 'Réviser 5 mots',
+    icon: '🔄',
+    target: 2,
+    reward: 15,
+    type: 'review',
+    progress: 0,
+    completed: false,
+    claimed: false
+  }]
+
+  gamification.recordReview()
+  assert.equal(gamification.dailyQuests[0].progress, 1)
+  gamification.recordReview()
+  assert.equal(gamification.dailyQuests[0].completed, true)
+
+  gamification.recordLessonComplete(true)
+  assert.equal(gamification.lessonsCompleted, 1)
+  assert.equal(gamification.perfectLessons, 1)
+  assert.equal(gamification.badges.find(badge => badge.id === 'first_lesson').earned, true)
+  assert.equal(gamification.badges.find(badge => badge.id === 'perfect_lesson').earned, true)
+})

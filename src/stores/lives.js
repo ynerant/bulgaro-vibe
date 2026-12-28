@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { readStorage, writeStorage, removeStorage } from '../utils/storage.js'
 
 const STORAGE_KEY = 'bulgaro_lives'
 const MAX_HEARTS = 5
@@ -10,35 +11,45 @@ export const useLivesStore = defineStore('lives', () => {
   const lastRecharge = ref(Date.now())
 
   function load() {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored) {
-      const data = JSON.parse(stored)
-      hearts.value = data.hearts ?? MAX_HEARTS
-      lastRecharge.value = data.lastRecharge || Date.now()
+    const data = readStorage(STORAGE_KEY, null)
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      const storedHearts = Number(data.hearts)
+      const storedRecharge = Number(data.lastRecharge)
+      hearts.value = Number.isFinite(storedHearts)
+        ? Math.min(MAX_HEARTS, Math.max(0, Math.floor(storedHearts)))
+        : MAX_HEARTS
+      lastRecharge.value = Number.isFinite(storedRecharge) && storedRecharge > 0
+        ? storedRecharge
+        : Date.now()
     }
     checkRecharge()
   }
 
   function checkRecharge() {
     const now = Date.now()
-    const elapsed = now - lastRecharge.value
+    const elapsed = Math.max(0, now - lastRecharge.value)
     const recharges = Math.floor(elapsed / RECHARGE_INTERVAL)
-    if (recharges > 0 && hearts.value < MAX_HEARTS) {
+    if (recharges <= 0) return
+
+    lastRecharge.value = lastRecharge.value + (recharges * RECHARGE_INTERVAL)
+    if (hearts.value < MAX_HEARTS) {
       hearts.value = Math.min(MAX_HEARTS, hearts.value + recharges)
-      lastRecharge.value = lastRecharge.value + (recharges * RECHARGE_INTERVAL)
-      save()
     }
+    save()
   }
 
   function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    writeStorage(STORAGE_KEY, {
       hearts: hearts.value,
       lastRecharge: lastRecharge.value
-    }))
+    })
   }
 
   function loseLife() {
+    checkRecharge()
     if (hearts.value > 0) {
+      const wasFull = hearts.value === MAX_HEARTS
+      if (wasFull) lastRecharge.value = Date.now()
       hearts.value--
       save()
       return hearts.value
@@ -55,7 +66,7 @@ export const useLivesStore = defineStore('lives', () => {
   function reset() {
     hearts.value = MAX_HEARTS
     lastRecharge.value = Date.now()
-    localStorage.removeItem(STORAGE_KEY)
+    removeStorage(STORAGE_KEY)
   }
 
   return {

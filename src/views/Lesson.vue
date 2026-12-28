@@ -2,7 +2,7 @@
   <div class="lesson-view">
     <div v-if="lesson" class="lesson-container">
       <header class="lesson-header">
-        <button class="back-btn" @click="goBack">✕</button>
+        <button class="back-btn" aria-label="Quitter la leçon" @click="goBack">✕</button>
         <div class="progress-bar">
           <div class="progress-fill" :style="{ width: `${progressPercent}%` }"></div>
         </div>
@@ -72,6 +72,8 @@ import { useLivesStore } from '../stores/lives'
 import { lessons } from '../data/lessons'
 import QuizComponent from '../components/QuizComponent.vue'
 import BulgarianText from '../components/BulgarianText.vue'
+import { getReviewEntries, getReviewKeys, normalizeReviewText } from '../utils/review'
+import { readStorage, writeStorage } from '../utils/storage'
 import { hapticSuccess, hapticError } from '../utils/haptics'
 import { playComplete } from '../utils/sounds'
 
@@ -114,11 +116,12 @@ const isLessonNew = computed(() => {
 })
 
 const progressPercent = computed(() => {
-  if (!lesson.value) return 0
-  const total = exerciseQueue.value.length + retryQueue.value.length
-  const done = currentIndex.value
-  if (total === 0) return 100
-  return Math.min((done / total) * 100, 100)
+  if (!lesson.value || exerciseQueue.value.length === 0) return 0
+  if (isRetry.value) {
+    const completed = exerciseQueue.value.length - retryQueue.value.length
+    return Math.min((completed / exerciseQueue.value.length) * 100, 100)
+  }
+  return Math.min((currentIndex.value / exerciseQueue.value.length) * 100, 100)
 })
 
 onMounted(() => {
@@ -160,17 +163,17 @@ function refillLives() {
 
 function handleAnswer(isCorrect) {
   const exercise = currentExercise.value
-  if (!exercise) return
+  if (!exercise || lessonComplete.value || outOfLives.value) return
   
   if (isCorrect) {
     answeredCorrectly.value++
-    xpEarned.value += 10
+    if (!isRetry.value) xpEarned.value += 10
     if (isRetry.value) {
       retryQueue.value.shift()
     } else {
       currentIndex.value++
+      removeFromReview(exercise)
     }
-    removeFromReview(exercise)
   } else {
     hadMistakes.value = true
     const remaining = lives.loseLife()
@@ -202,6 +205,7 @@ function handleAnswer(isCorrect) {
 }
 
 function completeLesson() {
+  if (lessonComplete.value) return
   lessonComplete.value = true
   // Perfect = no mistakes at all during the lesson
   const perfect = !hadMistakes.value
@@ -212,45 +216,47 @@ function completeLesson() {
   playComplete()
 }
 
+function readReviewWords() {
+  const parsed = readStorage('bulgaro_review', [])
+  return Array.isArray(parsed) ? parsed : []
+}
+
 function addToReview(exercise) {
-  try {
-    const stored = localStorage.getItem('bulgaro_review')
-    let reviewWords = stored ? JSON.parse(stored) : []
-    const wordKey = exercise.prompt
-    const existing = reviewWords.find(w => w.key === wordKey)
+  const entries = getReviewEntries(exercise)
+  if (!entries.length) return
+  const reviewWords = readReviewWords()
+
+  for (const entry of entries) {
+    const existing = reviewWords.find(word =>
+      word.key === entry.key || normalizeReviewText(word.bulgarian) === entry.key
+    )
     if (existing) {
-      existing.errors++
-      existing.lastSeen = new Date().toISOString()
+      existing.errors = (existing.errors || 0) + 1
+      existing.lastSeen = entry.lastSeen
+      existing.bulgarian = entry.bulgarian
+      existing.french = entry.french
+      existing.transliteration = entry.transliteration || existing.transliteration || ''
     } else {
-      reviewWords.push({
-        key: wordKey,
-        bulgarian: exercise.answer || exercise.options?.[exercise.correct] || '',
-        transliteration: exercise.transliteration || '',
-        french: exercise.prompt,
-        errors: 1,
-        lastSeen: new Date().toISOString()
-      })
+      reviewWords.push(entry)
     }
-    localStorage.setItem('bulgaro_review', JSON.stringify(reviewWords))
-  } catch (e) {
-    console.error('Review error:', e)
   }
+  writeStorage('bulgaro_review', reviewWords)
 }
 
 function removeFromReview(exercise) {
-  try {
-    const stored = localStorage.getItem('bulgaro_review')
-    if (!stored) return
-    let reviewWords = JSON.parse(stored)
-    const wordKey = exercise.prompt
-    reviewWords = reviewWords.filter(w => w.key !== wordKey)
-    localStorage.setItem('bulgaro_review', JSON.stringify(reviewWords))
-  } catch (e) {
-    console.error('Review remove error:', e)
-  }
+  const keys = getReviewKeys(exercise)
+  if (!keys.length) return
+  const reviewWords = readReviewWords().filter(word =>
+    !keys.includes(word.key) && !keys.includes(normalizeReviewText(word.bulgarian))
+  )
+  writeStorage('bulgaro_review', reviewWords)
 }
 
 function goBack() {
+  const hasProgress = !lessonComplete.value && (
+    currentIndex.value > 0 || retryQueue.value.length > 0 || answeredCorrectly.value > 0
+  )
+  if (hasProgress && !window.confirm('Quitter la leçon ? Votre progression sera perdue.')) return
   router.push({ name: 'home' })
 }
 </script>

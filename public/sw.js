@@ -1,49 +1,63 @@
-const CACHE_NAME = 'bulgaro-v3'
-const STATIC_CACHE = 'bulgaro-static-v3'
+const CACHE_PREFIX = 'bulgaro-'
+const STATIC_CACHE = 'bulgaro-static-v5'
+const APP_SHELL = self.registration.scope
+const PRECACHE_URLS = [APP_SHELL]
+
+function matchCached(request) {
+  return caches.match(request, { ignoreVary: true })
+}
 
 self.addEventListener('install', event => {
-  self.skipWaiting()
+  event.waitUntil(
+    caches.open(STATIC_CACHE)
+      .then(cache => cache.addAll(PRECACHE_URLS))
+      .then(() => self.skipWaiting())
+      .catch(error => {
+        console.error('Bulgaro precache failed:', error)
+        throw error
+      })
+  )
 })
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
-        cacheNames.map(cacheName => {
-          if (cacheName !== STATIC_CACHE) {
-            return caches.delete(cacheName)
-          }
-        })
-      )
-    }).then(() => self.clients.claim())
+    caches.keys()
+      .then(cacheNames => Promise.all(
+        cacheNames
+          .filter(cacheName => cacheName.startsWith(CACHE_PREFIX) && cacheName !== STATIC_CACHE)
+          .map(cacheName => caches.delete(cacheName))
+      ))
+      .then(() => self.clients.claim())
   )
 })
 
 self.addEventListener('fetch', event => {
-  // Network-first for HTML navigation (always get fresh index.html)
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
         .then(response => {
+          if (!response.ok) return response
           const clone = response.clone()
-          caches.open(STATIC_CACHE).then(cache => cache.put(event.request, clone))
-          return response
+          return caches.open(STATIC_CACHE)
+            .then(cache => cache.put(event.request, clone))
+            .then(() => response)
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => matchCached(event.request)
+          .then(response => response || matchCached(APP_SHELL)))
     )
     return
   }
 
-  // Cache-first for static assets (JS, CSS, images)
   event.respondWith(
-    caches.match(event.request)
-      .then(response => {
-        if (response) return response
-        return fetch(event.request).then(fetchResponse => {
-          const clone = fetchResponse.clone()
-          caches.open(STATIC_CACHE).then(cache => cache.put(event.request, clone))
-          return fetchResponse
-        })
+    matchCached(event.request).then(cached => {
+      if (cached) return cached
+      return fetch(event.request).then(response => {
+        if (!response.ok) return response
+        const clone = response.clone()
+        return caches.open(STATIC_CACHE)
+          .then(cache => cache.put(event.request, clone))
+          .then(() => response)
       })
+    })
   )
 })

@@ -47,3 +47,27 @@ test('lives recharge progressively every 30 minutes', () => {
     Date.now = originalNow
   }
 })
+
+test('lives recharge starts when a full set loses a heart', () => {
+  const originalNow = Date.now
+  let now = 1000000
+  Date.now = () => now
+
+  try {
+    setupStore()
+    const lives = useLivesStore()
+    now += 31 * 60 * 1000
+    lives.checkRecharge()
+    assert.equal(lives.loseLife(), 4)
+
+    now += 29 * 60 * 1000
+    lives.checkRecharge()
+    assert.equal(lives.hearts, 4)
+
+    now += 60 * 1000
+    lives.checkRecharge()
+    assert.equal(lives.hearts, 5)
+  } finally {
+    Date.now = originalNow
+  }
+})
