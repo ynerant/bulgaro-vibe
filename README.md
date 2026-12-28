@@ -8,7 +8,7 @@ Application web gamifiée pour apprendre le bulgare depuis le français. Le dép
 
 - 22 unités, 200 leçons, 2 400 exercices et 12 exercices par leçon.
 - Exercices de choix, association, écoute et composition de phrases.
-- Huit cours théoriques approfondis : 10 sections par cours, 226 exemples audios, 40 répliques de dialogue et 24 exercices de synthèse.
+- Huit cours théoriques approfondis : 10 sections par cours, 226 exemples de section + 160 exemples d’approfondissement (386 exemples au total), 40 répliques de dialogue et 24 exercices de synthèse. Chaque section comprend une explication détaillée, deux exemples contrastés et un piège à éviter.
 - Progression séquentielle : une leçon se débloque après la précédente, y compris pour les URL directes.
 - Gamification locale : XP, gemmes virtuelles, séries, quêtes et cosmétiques.
 - Vies avec recharge progressive et rechargement gratuit.
@@ -75,7 +75,7 @@ Site : https://ynerant.github.io/bulgaro-vibe/
 ## Structure
 
 - `src/data/lessons.js`, `lessons-additional.js` et `curriculum.js` : unités, leçons, exercices, vocabulaire et cosmétiques.
-- `src/data/courses.js` et `course-deepening.js` : cours théoriques, dialogues, exercices de synthèse et correspondance avec les leçons et exercices.
+- `src/data/courses.js`, `course-deepening.js` et `course-details.js` : cours théoriques, explications détaillées, exemples contrastés, avertissements, dialogues, exercices de synthèse et correspondance avec les leçons et exercices.
 - `src/utils/dictionary.js` : traductions, formes flexionnées, conjugaisons au présent et export des entrées pour le dictionnaire complet.
 - `src/utils/storage.js` et `review.js` : persistence locale sûre et file de révision.
 - `src/utils/backup.js` : export, validation et restauration des sauvegardes JSON.

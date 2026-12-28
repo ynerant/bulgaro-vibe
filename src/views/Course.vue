@@ -45,6 +45,31 @@
             </div>
           </div>
 
+          <div v-if="section.details" class="section-details">
+            <h3>Approfondissement</h3>
+            <p class="section-detail-paragraph">{{ section.details.paragraph }}</p>
+            <div v-if="section.details.examples.length" class="example-list detail-example-list">
+              <div
+                v-for="example in section.details.examples"
+                :key="`detail-${example.bulgarian}-${example.french}`"
+                class="example-card detail-example-card"
+              >
+                <div class="example-copy">
+                  <div class="example-bulgarian" lang="bg">{{ example.bulgarian }}</div>
+                  <div class="example-french">{{ example.french }}</div>
+                </div>
+                <button
+                  type="button"
+                  class="speak-button"
+                  :aria-label="`Écouter : ${example.bulgarian}`"
+                  title="Écouter"
+                  @click="speak(example.bulgarian)"
+                >🔊</button>
+              </div>
+            </div>
+            <p class="section-warning"><strong>Piège à éviter :</strong> {{ section.details.warning }}</p>
+          </div>
+
           <p v-if="section.tip" class="section-tip"><strong>À retenir :</strong> {{ section.tip }}</p>
         </article>
 
@@ -308,6 +333,36 @@ function speak(text) {
   color: var(--color-text-light);
   background: var(--color-bg-alt);
   border-left: 4px solid var(--color-secondary);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+}
+
+.section-details {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--color-border);
+}
+
+.section-details h3 {
+  margin-bottom: 0.5rem;
+  color: var(--color-secondary);
+  font-size: 1rem;
+}
+
+.section-detail-paragraph {
+  color: var(--color-text-light);
+  overflow-wrap: anywhere;
+}
+
+.detail-example-list {
+  margin: 0.75rem 0;
+}
+
+.section-warning {
+  padding: 0.65rem;
+  color: var(--color-text);
+  background: var(--color-bg-alt);
+  border-left: 4px solid var(--color-warning, var(--color-secondary));
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
 }
