@@ -9,12 +9,14 @@ import { onMounted, onUnmounted } from 'vue'
 import { useGamificationStore } from './stores/gamification'
 import { useCosmeticsStore } from './stores/cosmetics'
 import { useLivesStore } from './stores/lives'
+import { useFavoritesStore } from './stores/favorites'
 import { setSoundEnabled } from './utils/sounds'
 import { setTtsEnabled } from './utils/tts'
 
 const gamification = useGamificationStore()
 const cosmetics = useCosmeticsStore()
 const lives = useLivesStore()
+const favorites = useFavoritesStore()
 
 let livesInterval = null
 
@@ -22,6 +24,7 @@ onMounted(() => {
   gamification.loadFromStorage()
   cosmetics.loadFromStorage()
   lives.load()
+  favorites.load()
   setSoundEnabled(gamification.soundEnabled)
   setTtsEnabled(gamification.ttsEnabled)
   // Apply system theme on load

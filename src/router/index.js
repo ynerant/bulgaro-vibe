@@ -25,6 +25,11 @@ const router = createRouter({
       component: () => import('../views/Review.vue')
     },
     {
+      path: '/favorites',
+      name: 'favorites',
+      component: () => import('../views/Favorites.vue')
+    },
+    {
       path: '/shop',
       name: 'shop',
       component: () => import('../views/Shop.vue')

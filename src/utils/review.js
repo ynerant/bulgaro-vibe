@@ -68,3 +68,29 @@ export function getReviewEntries(exercise) {
 export function getReviewKeys(exercise) {
   return getReviewEntries(exercise).map(entry => entry.key)
 }
+
+export function mergeReviewEntries(existing, incoming) {
+  const result = Array.isArray(existing)
+    ? existing.map(word => ({ ...word }))
+    : []
+  const words = Array.isArray(incoming) ? incoming : []
+
+  for (const word of words) {
+    const entry = makeEntry(word?.bulgarian, word?.french, word?.transliteration)
+    if (!entry) continue
+    entry.errors = 0
+    const index = result.findIndex(item =>
+      item?.key === entry.key || normalizeReviewText(item?.bulgarian) === entry.key
+    )
+    if (index < 0) {
+      result.push(entry)
+    } else {
+      result[index] = {
+        ...result[index],
+        ...entry,
+        errors: result[index].errors || 0
+      }
+    }
+  }
+  return result
+}

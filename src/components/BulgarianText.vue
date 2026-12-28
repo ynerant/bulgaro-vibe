@@ -27,7 +27,18 @@
     >
       <div class="word-popover-header">
         <strong>{{ selectedWord.text }}</strong>
-        <button type="button" class="word-popover-close" aria-label="Fermer" @click="closePopover">✕</button>
+        <div class="word-popover-actions">
+          <button
+            v-if="selectedWord.info?.french"
+            type="button"
+            class="word-popover-favorite"
+            :class="{ active: favorites.isFavorite(selectedWord.text) }"
+            :aria-label="favorites.isFavorite(selectedWord.text) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+            :aria-pressed="favorites.isFavorite(selectedWord.text)"
+            @click="toggleFavorite"
+          >{{ favorites.isFavorite(selectedWord.text) ? '★' : '☆' }}</button>
+          <button type="button" class="word-popover-close" aria-label="Fermer" @click="closePopover">✕</button>
+        </div>
       </div>
       <p v-if="selectedWord.info?.french">{{ selectedWord.info.french }}</p>
       <p v-else>Traduction non disponible</p>
@@ -41,6 +52,9 @@
 <script setup>
 import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue'
 import { getWordInfo } from '../utils/dictionary'
+import { useFavoritesStore } from '../stores/favorites'
+
+const favorites = useFavoritesStore()
 
 const props = defineProps({
   text: { type: String, default: '' },
@@ -181,6 +195,16 @@ function updatePopoverPosition() {
   }
 }
 
+function toggleFavorite() {
+  const word = selectedWord.value
+  if (!word?.info?.french) return
+  favorites.toggle({
+    bulgarian: word.text,
+    french: word.info.french,
+    transliteration: word.info.transliteration || ''
+  })
+}
+
 function closePopover() {
   selectedWord.value = null
   anchorElement = null
@@ -250,6 +274,22 @@ onBeforeUnmount(removePopoverListeners)
   justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 0.35rem;
+}
+
+.word-popover-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.word-popover-favorite {
+  padding: 0.15rem 0.35rem;
+  color: var(--color-text-light);
+  font-size: 1.1rem;
+}
+
+.word-popover-favorite.active {
+  color: var(--color-gold);
 }
 
 .word-popover-close {

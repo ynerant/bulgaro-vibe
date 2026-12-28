@@ -128,6 +128,7 @@ import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
 import { useLivesStore } from '../stores/lives'
 import { useCosmeticsStore } from '../stores/cosmetics'
+import { useFavoritesStore } from '../stores/favorites'
 import { removeStorage } from '../utils/storage'
 import BottomNav from '../components/BottomNav.vue'
 import { setSoundEnabled } from '../utils/sounds'
@@ -138,6 +139,7 @@ const gamification = useGamificationStore()
 const progress = useProgressStore()
 const lives = useLivesStore()
 const cosmetics = useCosmeticsStore()
+const favorites = useFavoritesStore()
 const freezeMessage = ref('')
 
 // Sync settings with utils
@@ -177,6 +179,7 @@ function resetAll() {
     progress.reset()
     lives.reset()
     cosmetics.reset()
+    favorites.reset()
     removeStorage('bulgaro_review')
     setSoundEnabled(true)
     setTtsEnabled(true)
