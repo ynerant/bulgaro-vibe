@@ -6,6 +6,7 @@
     </header>
 
     <main class="shop-main">
+      <p v-if="shopMessage" class="shop-message" role="status">{{ shopMessage }}</p>
       <div class="category-tabs">
         <button
           v-for="cat in categories"
@@ -56,20 +57,7 @@
       </div>
     </main>
 
-    <nav class="bottom-nav">
-      <RouterLink to="/" class="nav-item">
-        <span class="nav-icon">🏠</span>
-        <span>Accueil</span>
-      </RouterLink>
-      <RouterLink to="/vocabulary" class="nav-item">
-        <span class="nav-icon">📖</span>
-        <span>Dico</span>
-      </RouterLink>
-      <RouterLink to="/profile" class="nav-item active">
-        <span class="nav-icon">👤</span>
-        <span>Profil</span>
-      </RouterLink>
-    </nav>
+    <BottomNav />
   </div>
 </template>
 
@@ -78,12 +66,14 @@ import { ref, computed, onMounted } from 'vue'
 import { useGamificationStore } from '../stores/gamification'
 import { useCosmeticsStore } from '../stores/cosmetics'
 import { cosmetics as cosmeticsData } from '../data/lessons'
+import BottomNav from '../components/BottomNav.vue'
 import { hapticTap, hapticSuccess } from '../utils/haptics'
 import { playQuest } from '../utils/sounds'
 
 const gamification = useGamificationStore()
 const cosmetics = useCosmeticsStore()
 const activeCategory = ref('all')
+const shopMessage = ref('')
 
 const categories = [
   { id: 'all', name: 'Tout', icon: '🛍️' },
@@ -110,26 +100,31 @@ function isEquipped(item) {
 }
 
 function buyItem(item) {
-  if (gamification.gems < item.price) return
+  if (gamification.gems < item.price) {
+    shopMessage.value = 'Vous n’avez pas assez de gemmes.'
+    return
+  }
   hapticTap()
   if (gamification.spendGems(item.price)) {
     cosmetics.ownItem(item.id)
+    cosmetics.equip(item)
+    shopMessage.value = `${item.name} acheté et équipé.`
     hapticSuccess()
     playQuest()
-    // Auto-equip after purchase
-    cosmetics.equip(item)
   }
 }
 
 function equipItem(item) {
   hapticTap()
-  cosmetics.equip(item)
-  hapticSuccess()
+  const equipped = cosmetics.equip(item)
+  shopMessage.value = equipped ? `${item.name} est équipé.` : 'Cet article doit être acheté avant de l’équiper.'
+  if (equipped) hapticSuccess()
 }
 
 function unequipItem(item) {
   hapticTap()
   cosmetics.unequip(item.id)
+  shopMessage.value = `${item.name} a été retiré.`
 }
 </script>
 
@@ -167,6 +162,15 @@ function unequipItem(item) {
   flex: 1;
   padding: 1rem;
   padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+.shop-message {
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  color: var(--color-secondary);
+  background: var(--color-card);
+  border: 2px solid var(--color-secondary);
+  border-radius: var(--radius-md);
 }
 
 .category-tabs {
@@ -297,40 +301,8 @@ function unequipItem(item) {
   white-space: nowrap;
 }
 
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  background: var(--color-card);
-  border-top: 2px solid var(--color-border);
-  padding: 0.5rem;
-  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
-  z-index: 10;
-}
 
-.nav-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem;
-  color: var(--color-text-light);
-  border-radius: var(--radius-sm);
-  text-decoration: none;
-}
 
-.nav-item.active {
-  color: var(--color-secondary);
-}
 
-.nav-icon {
-  font-size: 1.5rem;
-}
 
-.nav-item span:last-child {
-  font-size: 0.7rem;
-}
 </style>

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { readStorage, writeStorage, removeStorage } from '../utils/storage.js'
 
 const STORAGE_KEY = 'bulgaro_cosmetics'
 
@@ -16,24 +17,25 @@ export const useCosmeticsStore = defineStore('cosmetics', () => {
   const equippedMascot = ref(null)
 
   function loadFromStorage() {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored) {
-      const data = JSON.parse(stored)
-      ownedItems.value = data.owned || []
-      equippedTheme.value = data.equippedTheme || null
-      equippedFrame.value = data.equippedFrame || null
-      equippedMascot.value = data.equippedMascot || null
+    const data = readStorage(STORAGE_KEY, null)
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      ownedItems.value = Array.isArray(data.owned)
+        ? data.owned.filter(item => typeof item === 'string')
+        : []
+      equippedTheme.value = typeof data.equippedTheme === 'string' ? data.equippedTheme : null
+      equippedFrame.value = typeof data.equippedFrame === 'string' ? data.equippedFrame : null
+      equippedMascot.value = typeof data.equippedMascot === 'string' ? data.equippedMascot : null
     }
     applyEquipped()
   }
 
   function saveToStorage() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    writeStorage(STORAGE_KEY, {
       owned: ownedItems.value,
       equippedTheme: equippedTheme.value,
       equippedFrame: equippedFrame.value,
       equippedMascot: equippedMascot.value
-    }))
+    })
   }
 
   function ownItem(itemId) {
@@ -64,6 +66,7 @@ export const useCosmeticsStore = defineStore('cosmetics', () => {
   }
 
   function applyEquipped() {
+    if (typeof document === 'undefined') return
     // Apply theme
     if (equippedTheme.value && THEMES[equippedTheme.value]) {
       const theme = THEMES[equippedTheme.value]
@@ -88,6 +91,15 @@ export const useCosmeticsStore = defineStore('cosmetics', () => {
     saveToStorage()
   }
 
+  function reset() {
+    ownedItems.value = []
+    equippedTheme.value = null
+    equippedFrame.value = null
+    equippedMascot.value = null
+    applyEquipped()
+    removeStorage(STORAGE_KEY)
+  }
+
   return {
     ownedItems,
     equippedTheme,
@@ -98,6 +110,7 @@ export const useCosmeticsStore = defineStore('cosmetics', () => {
     isOwned,
     equip,
     unequip,
-    applyEquipped
+    applyEquipped,
+    reset
   }
 })

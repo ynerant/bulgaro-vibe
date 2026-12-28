@@ -9,14 +9,22 @@
       <!-- Review session active -->
       <div v-if="reviewSession" class="review-session">
         <div class="session-header">
-          <button class="back-btn" @click="endReview">✕</button>
+          <button class="back-btn" aria-label="Fermer la révision" @click="endReview">✕</button>
           <div class="session-progress">
-            {{ reviewIndex + 1 }} / {{ reviewWords.length }}
+            {{ reviewedCount + 1 }} / {{ sessionTotal }}
           </div>
         </div>
 
         <div class="review-card">
-          <div class="review-word-bulgarian" @click="speakCurrent">
+          <div
+            class="review-word-bulgarian"
+            lang="bg"
+            role="button"
+            tabindex="0"
+            @click="speakCurrent"
+            @keydown.enter.prevent="speakCurrent"
+            @keydown.space.prevent="speakCurrent"
+          >
             {{ currentWord.bulgarian }}
           </div>
           <div class="review-word-translit">{{ currentWord.transliteration }}</div>
@@ -70,7 +78,15 @@
             class="review-word-card"
           >
             <div class="word-bulgarian">
-              <span class="cyrillic clickable" @click="speakWord(word)">{{ word.bulgarian }}</span>
+              <span
+                class="cyrillic clickable"
+                lang="bg"
+                role="button"
+                tabindex="0"
+                @click="speakWord(word)"
+                @keydown.enter.prevent="speakWord(word)"
+                @keydown.space.prevent="speakWord(word)"
+              >{{ word.bulgarian }}</span>
               <span class="translit">({{ word.transliteration }})</span>
             </div>
             <div class="word-french">{{ word.french }}</div>
@@ -83,20 +99,7 @@
       </div>
     </main>
 
-    <nav class="bottom-nav">
-      <RouterLink to="/" class="nav-item">
-        <span class="nav-icon">🏠</span>
-        <span>Accueil</span>
-      </RouterLink>
-      <RouterLink to="/vocabulary" class="nav-item">
-        <span class="nav-icon">📖</span>
-        <span>Dico</span>
-      </RouterLink>
-      <RouterLink to="/profile" class="nav-item">
-        <span class="nav-icon">👤</span>
-        <span>Profil</span>
-      </RouterLink>
-    </nav>
+    <BottomNav />
   </div>
 </template>
 
@@ -105,13 +108,19 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { speakBulgarian, isTtsAvailable } from '../utils/tts'
 import { hapticTap, hapticSuccess } from '../utils/haptics'
+import { useGamificationStore } from '../stores/gamification'
+import { readStorage, writeStorage } from '../utils/storage'
+import { normalizeReviewText } from '../utils/review'
+import BottomNav from '../components/BottomNav.vue'
 
 const router = useRouter()
+const gamification = useGamificationStore()
 const reviewWords = ref([])
 const reviewSession = ref(false)
 const reviewComplete = ref(false)
 const reviewIndex = ref(0)
 const reviewedCount = ref(0)
+const sessionTotal = ref(0)
 const currentSessionWords = ref([])
 
 const currentWord = computed(() => currentSessionWords.value[reviewIndex.value])
@@ -123,11 +132,13 @@ onMounted(() => {
   loadReviewWords()
 })
 
+function readStoredWords() {
+  const parsed = readStorage('bulgaro_review', [])
+  return Array.isArray(parsed) ? parsed : []
+}
+
 function loadReviewWords() {
-  const stored = localStorage.getItem('bulgaro_review')
-  if (stored) {
-    reviewWords.value = JSON.parse(stored)
-  }
+  reviewWords.value = readStoredWords()
 }
 
 function formatDate(dateStr) {
@@ -148,11 +159,23 @@ function speakCurrent() {
   }
 }
 
+function shuffled(words) {
+  const result = [...words]
+  for (let index = result.length - 1; index > 0; index--) {
+    const target = Math.floor(Math.random() * (index + 1))
+    const temporary = result[index]
+    result[index] = result[target]
+    result[target] = temporary
+  }
+  return result
+}
+
 function startReview() {
   if (reviewWords.value.length === 0) return
   hapticTap()
   // Shuffle words for review
-  currentSessionWords.value = [...reviewWords.value].sort(() => Math.random() - 0.5)
+  currentSessionWords.value = shuffled(reviewWords.value)
+  sessionTotal.value = currentSessionWords.value.length
   reviewIndex.value = 0
   reviewedCount.value = 0
   reviewSession.value = true
@@ -162,55 +185,61 @@ function startReview() {
 }
 
 function markGood() {
+  const word = currentSessionWords.value[reviewIndex.value]
+  if (!word) return
   hapticSuccess()
   reviewedCount.value++
-  // Remove from review storage
-  const word = currentSessionWords.value[reviewIndex.value]
-  const stored = localStorage.getItem('bulgaro_review')
-  if (stored) {
-    let words = JSON.parse(stored)
-    words = words.filter(w => w.key !== word.key)
-    localStorage.setItem('bulgaro_review', JSON.stringify(words))
-  }
+  gamification.recordReview()
+  const words = readStoredWords().filter(item =>
+    item.key !== word.key && normalizeReviewText(item.bulgarian) !== normalizeReviewText(word.bulgarian)
+  )
+  writeStorage('bulgaro_review', words)
+  currentSessionWords.value.splice(reviewIndex.value, 1)
   nextWord()
 }
 
 function markAgain() {
-  hapticTap()
-  // Keep in review, move to end
   const word = currentSessionWords.value[reviewIndex.value]
+  if (!word) return
+  hapticTap()
   word.errors = (word.errors || 0) + 1
   word.lastSeen = new Date().toISOString()
-  currentSessionWords.value.push(currentSessionWords.value.splice(reviewIndex.value, 1)[0])
-  // Don't increment index, the next word slides in
+  const nextIndex = reviewIndex.value
+  currentSessionWords.value.splice(nextIndex, 1)
+  const remaining = currentSessionWords.value.length
+  currentSessionWords.value.push(word)
+  reviewIndex.value = remaining > 0 && nextIndex < remaining ? nextIndex : 0
   saveReviewWords()
+  setTimeout(() => speakCurrent(), 300)
 }
 
 function nextWord() {
-  reviewIndex.value++
-  if (reviewIndex.value >= currentSessionWords.value.length) {
+  if (currentSessionWords.value.length === 0) {
     reviewSession.value = false
     reviewComplete.value = true
     loadReviewWords()
-  } else {
-    setTimeout(() => speakCurrent(), 300)
+    return
   }
+  if (reviewIndex.value >= currentSessionWords.value.length) reviewIndex.value = 0
+  setTimeout(() => speakCurrent(), 300)
 }
 
 function saveReviewWords() {
-  // Update the stored review words with modified errors
-  const stored = localStorage.getItem('bulgaro_review')
-  if (stored) {
-    let words = JSON.parse(stored)
-    currentSessionWords.value.forEach(sw => {
-      const existing = words.find(w => w.key === sw.key)
-      if (existing) {
-        existing.errors = sw.errors
-        existing.lastSeen = sw.lastSeen
-      }
-    })
-    localStorage.setItem('bulgaro_review', JSON.stringify(words))
-  }
+  const words = readStoredWords()
+  currentSessionWords.value.forEach(sessionWord => {
+    const existing = words.find(word =>
+      word.key === sessionWord.key || normalizeReviewText(word.bulgarian) === normalizeReviewText(sessionWord.bulgarian)
+    )
+    if (existing) {
+      existing.key = sessionWord.key
+      existing.bulgarian = sessionWord.bulgarian
+      existing.french = sessionWord.french
+      existing.transliteration = sessionWord.transliteration || existing.transliteration || ''
+      existing.errors = sessionWord.errors
+      existing.lastSeen = sessionWord.lastSeen
+    }
+  })
+  writeStorage('bulgaro_review', words)
 }
 
 function endReview() {
@@ -520,41 +549,7 @@ function goHome() {
   color: var(--color-danger);
 }
 
-/* Bottom nav */
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  background: var(--color-card);
-  border-top: 2px solid var(--color-border);
-  padding: 0.5rem;
-  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
-  z-index: 10;
-}
 
-.nav-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem;
-  color: var(--color-text-light);
-  border-radius: var(--radius-sm);
-  text-decoration: none;
-}
 
-.nav-item.active {
-  color: var(--color-secondary);
-}
 
-.nav-icon {
-  font-size: 1.5rem;
-}
-
-.nav-item span:last-child {
-  font-size: 0.7rem;
-}
 </style>

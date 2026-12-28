@@ -50,6 +50,32 @@ test('automatic dark mode can be switched to manual mode', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })
 
+test('reset all clears every Bulgaro data key', async ({ page }) => {
+  await openSettings(page)
+  await page.evaluate(() => {
+    localStorage.setItem('bulgaro_progress', JSON.stringify({ alphabet: { completed: true } }))
+    localStorage.setItem('bulgaro_lives', JSON.stringify({ hearts: 2, lastRecharge: Date.now() }))
+    localStorage.setItem('bulgaro_cosmetics', JSON.stringify({ owned: ['frame-gold'] }))
+    localStorage.setItem('bulgaro_review', JSON.stringify([{ key: 'word' }]))
+  })
+  page.on('dialog', dialog => dialog.accept())
+  await page.locator('.btn-danger').click()
+
+  const keys = await page.evaluate(() => [
+    'bulgaro_progress',
+    'bulgaro_settings',
+    'bulgaro_lives',
+    'bulgaro_cosmetics',
+    'bulgaro_review'
+  ].map(key => [key, localStorage.getItem(key)]))
+  for (const [key, value] of keys) expect(value, key).toBeNull()
+
+  const gamification = await page.evaluate(() => JSON.parse(localStorage.getItem('bulgaro_gamification')))
+  expect(gamification.totalXP).toBe(0)
+  expect(gamification.gems).toBe(50)
+  expect(gamification.lessonsCompleted).toBe(0)
+})
+
 test('a streak freeze can be bought with virtual gems', async ({ page }) => {
   await openSettings(page)
   const freezeItem = page.locator('.setting-item').filter({ hasText: 'Gels de série' })

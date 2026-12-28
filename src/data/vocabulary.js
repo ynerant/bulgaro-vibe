@@ -18,7 +18,7 @@ export const vocabulary = {
     { bulgarian: 'Четири', transliteration: 'Chetiri', french: 'Quatre' },
     { bulgarian: 'Пет', transliteration: 'Pet', french: 'Cinq' },
     { bulgarian: 'Шест', transliteration: 'Shest', french: 'Six' },
-    { bulgarian: 'Седем', transliteration: 'Sедем', french: 'Sept' },
+    { bulgarian: 'Седем', transliteration: 'Sedem', french: 'Sept' },
     { bulgarian: 'Осем', transliteration: 'Osom', french: 'Huit' },
     { bulgarian: 'Девет', transliteration: 'Devet', french: 'Neuf' },
     { bulgarian: 'Десет', transliteration: 'Deset', french: 'Dix' }

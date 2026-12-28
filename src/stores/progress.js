@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { lessons } from '../data/lessons.js'
+import { readStorage, writeStorage, removeStorage } from '../utils/storage.js'
 
 const STORAGE_KEY = 'bulgaro_progress'
 
@@ -12,11 +13,16 @@ export const useProgressStore = defineStore('progress', () => {
   }
 
   function completeLesson(lessonId, correct, total) {
-    const score = Math.round((correct / total) * 100)
+    const previous = completedLessons.value[lessonId]
+    const score = total > 0 ? Math.round((correct / total) * 100) : 0
+    const now = new Date().toISOString()
     completedLessons.value[lessonId] = {
       completed: true,
-      score,
-      completedAt: new Date().toISOString()
+      score: previous?.completed ? Math.max(previous.score || 0, score) : score,
+      lastScore: score,
+      completedAt: previous?.completedAt || now,
+      lastCompletedAt: now,
+      attempts: (previous?.attempts || 0) + 1
     }
     saveToStorage()
   }
@@ -33,19 +39,17 @@ export const useProgressStore = defineStore('progress', () => {
   }
 
   function saveToStorage() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(completedLessons.value))
+    writeStorage(STORAGE_KEY, completedLessons.value)
   }
 
   function loadFromStorage() {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored) {
-      completedLessons.value = JSON.parse(stored)
-    }
+    const stored = readStorage(STORAGE_KEY, {})
+    completedLessons.value = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}
   }
 
   function reset() {
     completedLessons.value = {}
-    localStorage.removeItem(STORAGE_KEY)
+    removeStorage(STORAGE_KEY)
   }
 
   return {

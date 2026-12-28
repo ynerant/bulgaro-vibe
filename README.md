@@ -43,9 +43,9 @@ npm run test:e2e
 npm run build
 ```
 
-La suite comprend 16 tests unitaires et 28 scénarios Playwright : contenu pédagogique, stores, progression, vies, gamification, cosmétiques, dictionnaire et couverture de tous les mots des leçons, révision, boutique, réglages, profil, navigation, assets PWA, animations, nouvelles leçons, mots interactifs et parcours complet d’une leçon.
+La suite comprend 23 tests unitaires et 36 scénarios Playwright : contenu pédagogique et absence de doublons, stores, progression, vies, gamification, cosmétiques, dictionnaire et couverture de tous les mots des leçons, révision, boutique, réglages, profil, navigation, recherche, accessibilité clavier, assets PWA, animations, hors-ligne, nouvelles leçons, mots interactifs et parcours complet d’une leçon.
 
-Les tests Playwright démarrent automatiquement le serveur Vite local. Pour installer le navigateur localement :
+Les tests Playwright compilent puis servent automatiquement le build de production sur `127.0.0.1:3100`, afin de tester le véritable artefact déployé, y compris le service worker hors-ligne. Pour installer le navigateur localement :
 
 ```bash
 npx playwright install --with-deps chromium
@@ -70,10 +70,11 @@ Site : https://ynerant.github.io/bulgaro-vibe/
 
 - `src/data/lessons.js` et `lessons-additional.js` : unités, leçons, exercices, vocabulaire et cosmétiques.
 - `src/utils/dictionary.js` : traductions, formes flexionnées et conjugaisons au présent.
-- `src/components/` : logo, quiz, mots interactifs, clavier cyrillique et cartes de leçon.
-- `src/views/` : accueil, leçon, révision, vocabulaire, boutique, profil et réglages.
+- `src/utils/storage.js` et `review.js` : persistence locale sûre et file de révision.
+- `src/components/` : logo, navigation commune, quiz, mots interactifs, clavier cyrillique et cartes de leçon.
+- `src/views/` : accueil, leçon, révision, vocabulaire, boutique, profil, réglages et page 404.
 - `src/stores/` : progression, gamification, vies et cosmétiques.
-- `public/` : PWA, logo et icônes SVG/PNG, service worker et redirection SPA pour GitHub Pages.
+- `public/` : PWA, logo et icônes SVG/PNG, service worker avec précache généré au build et redirection SPA pour GitHub Pages.
 - `tests/` : tests unitaires et tests Playwright.
 
 ## Contraintes

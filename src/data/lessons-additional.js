@@ -57,7 +57,7 @@ function makeOrder(phrase, words) {
   }
 }
 
-function makeLesson({ words, phrases, ...meta }) {
+function makeLesson({ words, phrases, secondListen = words[9], ...meta }) {
   if (words.length !== 12) throw new Error(`${meta.id}: expected 12 words`)
   if (phrases.length !== 3) throw new Error(`${meta.id}: expected 3 phrases`)
 
@@ -69,7 +69,7 @@ function makeLesson({ words, phrases, ...meta }) {
       makeMatch(words.slice(4, 8), 'Associe les mots et leurs traductions'),
       makeMatch(words.slice(8, 12), 'Associe les traductions'),
       makeListen(words[1], words),
-      makeListen(words[9], words),
+      makeListen(secondListen, words),
       ...phrases.map(phrase => makeOrder(phrase, words)),
       makeChoice(words[5], words, true)
     ]
@@ -142,7 +142,7 @@ export const additionalLessons = [
     ],
     phrases: [
       { words: ['Искам', 'един', 'хляб'], french: 'Je veux un pain.' },
-      { words: ['Колко', 'струва', 'това', '?'], french: 'Combien cela coûte ?' },
+      { words: ['Искам', 'плодове'], french: 'Je veux des fruits.' },
       { words: ['Имам', 'нужда', 'от', 'мляко'], french: "J'ai besoin de lait." }
     ]
   }),
@@ -208,6 +208,7 @@ export const additionalLessons = [
       ['облак', 'nuage'], ['температура', 'température'], ['топло', 'chaud'], ['студено', 'froid'],
       ['днес', 'aujourd’hui'], ['утре', 'demain'], ['горещо', 'canicule'], ['хладно', 'frais']
     ],
+    secondListen: ['слънце', 'soleil'],
     phrases: [
       { words: ['Днес', 'е', 'слънчево'], french: 'Aujourd’hui, il fait soleil.' },
       { words: ['Вали', 'дъжд'], french: 'Il pleut.' },
@@ -259,6 +260,7 @@ export const additionalLessons = [
       ['танц', 'danse'], ['книга', 'livre'], ['филм', 'film'], ['снимка', 'photo'],
       ['рисуване', 'dessin'], ['четене', 'lecture'], ['колекциониране', 'collection'], ['свободно', 'libre']
     ],
+    secondListen: ['китара', 'guitare'],
     phrases: [
       { words: ['Свиря', 'на', 'китара'], french: 'Je joue de la guitare.' },
       { words: ['Обичам', 'да', 'чета', 'книги'], french: 'J’aime lire des livres.' },
@@ -380,7 +382,7 @@ export const additionalLessons = [
     ],
     phrases: [
       { words: ['Отивам', 'на', 'кино'], french: 'Je vais au cinéma.' },
-      { words: ['Филмът', 'е', 'интересна'], french: 'Le film est intéressant.' },
+      { words: ['Филмът', 'е', 'интересен'], french: 'Le film est intéressant.' },
       { words: ['Обичам', 'изкуството'], french: 'J’aime l’art.' }
     ]
   }),

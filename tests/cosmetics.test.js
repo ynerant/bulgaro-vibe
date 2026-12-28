@@ -36,6 +36,11 @@ test('cosmetics can be owned, equipped and unequipped', () => {
     store.ownItem(frame.id)
     assert.equal(store.equip(frame), true)
     assert.equal(store.equippedFrame, frame.id)
+
+    store.reset()
+    assert.deepEqual(store.ownedItems, [])
+    assert.equal(store.equippedFrame, null)
+    assert.equal(storage.getItem('bulgaro_cosmetics'), null)
   } finally {
     delete globalThis.document
   }

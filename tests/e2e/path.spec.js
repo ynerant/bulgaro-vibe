@@ -13,7 +13,7 @@ test('lessons unlock sequentially and direct URLs are protected', async ({ page 
   await expect(page.locator('.path-node')).toHaveCount(lessons.length)
   await expect(page.locator('.path-node.locked')).toHaveCount(lessons.length - 1)
 
-  await page.locator('.path-node.locked').first().click()
+  await page.locator('.path-node.locked').first().click({ force: true })
   await expect(page).toHaveURL(/\/bulgaro-vibe\/$/)
 
   await page.goto('/bulgaro-vibe/lesson/greetings')

@@ -18,36 +18,39 @@
         </button>
       </div>
 
+      <input
+        v-model="searchQuery"
+        class="search-input"
+        type="search"
+        placeholder="Rechercher un mot, une traduction..."
+        aria-label="Rechercher dans le dictionnaire"
+      >
+      <p v-if="currentWords.length === 0" class="empty-search">Aucun mot ne correspond à votre recherche.</p>
       <div class="word-list">
         <div
           v-for="(word, index) in currentWords"
-          :key="index"
+          :key="`${word.bulgarian}-${index}`"
           class="word-card"
         >
           <div class="word-bulgarian">
-            <span class="cyrillic clickable" @click="speak(word)">{{ word.bulgarian }}</span>
+            <span
+              class="cyrillic clickable"
+              lang="bg"
+              role="button"
+              tabindex="0"
+              @click="speak(word)"
+              @keydown.enter.prevent="speak(word)"
+              @keydown.space.prevent="speak(word)"
+            >{{ word.bulgarian }}</span>
             <span class="translit">({{ word.transliteration }})</span>
-            <button class="speak-btn" @click="speak(word)" title="Écouter">🔊</button>
+            <button class="speak-btn" aria-label="Écouter le mot" title="Écouter" @click="speak(word)">🔊</button>
           </div>
           <div class="word-french">{{ word.french }}</div>
         </div>
       </div>
     </main>
 
-    <nav class="bottom-nav">
-      <RouterLink to="/" class="nav-item">
-        <span class="nav-icon">🏠</span>
-        <span>Accueil</span>
-      </RouterLink>
-      <RouterLink to="/vocabulary" class="nav-item active">
-        <span class="nav-icon">📖</span>
-        <span>Dico</span>
-      </RouterLink>
-      <RouterLink to="/profile" class="nav-item">
-        <span class="nav-icon">👤</span>
-        <span>Profil</span>
-      </RouterLink>
-    </nav>
+    <BottomNav />
   </div>
 </template>
 
@@ -55,8 +58,10 @@
 import { ref, computed } from 'vue'
 import { vocabulary } from '../data/vocabulary'
 import { speakBulgarian, isTtsAvailable } from '../utils/tts'
+import BottomNav from '../components/BottomNav.vue'
 
 const activeCategory = ref('basics')
+const searchQuery = ref('')
 
 const categories = [
   { id: 'basics', name: 'Bases', icon: '👋' },
@@ -67,7 +72,16 @@ const categories = [
   { id: 'time', name: 'Temps', icon: '📅' }
 ]
 
-const currentWords = computed(() => vocabulary[activeCategory.value] || [])
+const currentWords = computed(() => {
+  const query = searchQuery.value.trim().toLocaleLowerCase('fr')
+  const source = query
+    ? Object.values(vocabulary).flat()
+    : vocabulary[activeCategory.value] || []
+  if (!query) return source
+  return source.filter(word => [word.bulgarian, word.french, word.transliteration].some(value =>
+    String(value).toLocaleLowerCase('fr').includes(query)
+  ))
+})
 
 function speak(word) {
   if (isTtsAvailable()) {
@@ -135,6 +149,28 @@ function speak(word) {
   border-color: var(--color-secondary);
 }
 
+.search-input {
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  color: var(--color-text);
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+.search-input:focus {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.empty-search {
+  padding: 1rem;
+  color: var(--color-text-light);
+  text-align: center;
+}
+
 .word-list {
   display: flex;
   flex-direction: column;
@@ -200,38 +236,8 @@ function speak(word) {
   color: var(--color-secondary);
 }
 
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  background: var(--color-bg);
-  border-top: 2px solid var(--color-border);
-  padding: 0.5rem;
-  z-index: 10;
-}
 
-.nav-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem;
-  color: var(--color-text-light);
-  border-radius: var(--radius-sm);
-}
 
-.nav-item.active {
-  color: var(--color-secondary);
-}
 
-.nav-icon {
-  font-size: 1.5rem;
-}
 
-.nav-item span:last-child {
-  font-size: 0.75rem;
-}
 </style>

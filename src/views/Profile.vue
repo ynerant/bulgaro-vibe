@@ -2,7 +2,7 @@
   <div class="profile">
     <header class="profile-header">
       <h1>Mon profil</h1>
-      <RouterLink to="/settings" class="settings-link">⚙️</RouterLink>
+      <RouterLink to="/settings" class="settings-link" aria-label="Ouvrir les paramètres">⚙️</RouterLink>
     </header>
 
     <main class="profile-main">
@@ -64,20 +64,7 @@
       </section>
     </main>
 
-    <nav class="bottom-nav">
-      <RouterLink to="/" class="nav-item">
-        <span class="nav-icon">🏠</span>
-        <span>Accueil</span>
-      </RouterLink>
-      <RouterLink to="/vocabulary" class="nav-item">
-        <span class="nav-icon">📖</span>
-        <span>Dico</span>
-      </RouterLink>
-      <RouterLink to="/profile" class="nav-item active">
-        <span class="nav-icon">👤</span>
-        <span>Profil</span>
-      </RouterLink>
-    </nav>
+    <BottomNav />
   </div>
 </template>
 
@@ -87,6 +74,8 @@ import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
 import { useCosmeticsStore } from '../stores/cosmetics'
 import { cosmetics as cosmeticsData } from '../data/lessons'
+import { removeStorage } from '../utils/storage'
+import BottomNav from '../components/BottomNav.vue'
 
 const gamification = useGamificationStore()
 const progress = useProgressStore()
@@ -107,6 +96,7 @@ function resetProgress() {
   if (confirm('Êtes-vous sûr de vouloir réinitialiser toute votre progression ?')) {
     gamification.reset()
     progress.reset()
+    removeStorage('bulgaro_review')
   }
 }
 </script>
@@ -260,38 +250,8 @@ function resetProgress() {
   font-weight: bold;
 }
 
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  background: var(--color-bg);
-  border-top: 2px solid var(--color-border);
-  padding: 0.5rem;
-  z-index: 10;
-}
 
-.nav-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem;
-  color: var(--color-text-light);
-  border-radius: var(--radius-sm);
-}
 
-.nav-item.active {
-  color: var(--color-secondary);
-}
 
-.nav-icon {
-  font-size: 1.5rem;
-}
 
-.nav-item span:last-child {
-  font-size: 0.75rem;
-}
 </style>

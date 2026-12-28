@@ -105,7 +105,9 @@ const extraWords = {
   'изпратих': 'j’ai envoyé', 'ъ': 'lettre bulgare (ou)', 'полицията': 'la police',
   'д': 'lettre bulgare (dé)', 'ь': 'lettre bulgare adoucissant', 'ръцете': 'les mains / les bras',
   'летището': 'l’aéroport', 'хотела': 'l’hôtel', 'пловдив': 'Plovdiv', 'варна': 'Varna',
-  'болницата': 'l’hôpital', 'лекаря': 'le médecin', 'училището': 'l’école', 'класа': 'la classe'
+  'болницата': 'l’hôpital', 'лекаря': 'le médecin', 'училището': 'l’école', 'класа': 'la classe',
+  'интересен': 'intéressant (masc.)',
+  'вализа': 'valise'
 }
 Object.entries(extraWords).forEach(([bulgarian, french]) => add(bulgarian, french))
 

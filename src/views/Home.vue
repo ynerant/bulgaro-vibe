@@ -6,7 +6,7 @@
         <span v-if="equippedMascot" class="mascot-badge" :title="equippedMascot.name">{{ equippedMascot.icon }}</span>
       </div>
       <div class="stats-bar">
-        <div class="stat-item" @click="showFreezeInfo">
+        <div class="stat-item" role="button" tabindex="0" @click="showFreezeInfo" @keydown.enter.prevent="showFreezeInfo" @keydown.space.prevent="showFreezeInfo">
           <span class="stat-icon">🔥</span>
           <span class="stat-value">{{ gamification.streak }}</span>
           <span v-if="gamification.streakFreezes > 0" class="freeze-badge">❄️{{ gamification.streakFreezes }}</span>
@@ -19,10 +19,10 @@
           <span class="stat-icon">⚡</span>
           <span class="stat-value">{{ gamification.totalXP }}</span>
         </div>
-        <RouterLink to="/shop" class="stat-item shop-link">
+        <RouterLink to="/shop" class="stat-item shop-link" aria-label="Ouvrir la boutique">
           <span class="stat-icon">🛒</span>
         </RouterLink>
-        <RouterLink to="/settings" class="stat-item settings-link">
+        <RouterLink to="/settings" class="stat-item settings-link" aria-label="Ouvrir les paramètres">
           <span class="stat-icon">⚙️</span>
         </RouterLink>
       </div>
@@ -31,7 +31,15 @@
     <main class="home-main">
       <!-- Daily Quests (collapsible) -->
       <section class="quests-section" v-if="gamification.dailyQuests.length > 0">
-        <div class="section-header" @click="questsExpanded = !questsExpanded">
+        <div
+          class="section-header"
+          role="button"
+          tabindex="0"
+          :aria-expanded="questsExpanded"
+          @click="questsExpanded = !questsExpanded"
+          @keydown.enter.prevent="questsExpanded = !questsExpanded"
+          @keydown.space.prevent="questsExpanded = !questsExpanded"
+        >
           <h2 class="section-title">
             Quêtes du jour
             <span class="quest-counter-inline">{{ gamification.completedQuestsToday }}/{{ gamification.dailyQuests.length }}</span>
@@ -68,6 +76,23 @@
         </div>
       </section>
 
+      <section class="unit-overview" aria-label="Unités">
+        <button
+          v-for="unit in units"
+          :key="unit.id"
+          type="button"
+          class="unit-chip"
+          :disabled="!isUnitUnlocked(unit)"
+          @click="startUnit(unit)"
+        >
+          <span aria-hidden="true">{{ unit.icon }}</span>
+          <span>{{ unit.title }}</span>
+          <small>{{ unitProgress(unit) }}/{{ unit.lessons.length }}</small>
+        </button>
+      </section>
+
+      <p v-if="freezeMessage" class="freeze-message" role="status">{{ freezeMessage }}</p>
+
       <!-- Lessons Path (Duolingo-style winding path) -->
       <section class="path-section">
         <h2 class="section-title">Votre parcours</h2>
@@ -94,7 +119,12 @@
                 locked: !isLessonUnlocked(lesson.id)
               }"
               :style="{ '--node-color': lesson.color }"
+              role="button"
+              :tabindex="isLessonUnlocked(lesson.id) ? 0 : -1"
+              :aria-disabled="!isLessonUnlocked(lesson.id)"
               @click="startLesson(lesson.id)"
+              @keydown.enter.prevent="startLesson(lesson.id)"
+              @keydown.space.prevent="startLesson(lesson.id)"
             >
               <div class="node-icon">{{ lesson.icon }}</div>
               <div class="node-label">{{ lesson.title }}</div>
@@ -106,20 +136,7 @@
       </section>
     </main>
 
-    <nav class="bottom-nav">
-      <RouterLink to="/" class="nav-item" active-class="active">
-        <span class="nav-icon">🏠</span>
-        <span>Accueil</span>
-      </RouterLink>
-      <RouterLink to="/vocabulary" class="nav-item" active-class="active">
-        <span class="nav-icon">📖</span>
-        <span>Dico</span>
-      </RouterLink>
-      <RouterLink to="/profile" class="nav-item" active-class="active">
-        <span class="nav-icon">👤</span>
-        <span>Profil</span>
-      </RouterLink>
-    </nav>
+    <BottomNav />
   </div>
 </template>
 
@@ -129,16 +146,18 @@ import { useRouter } from 'vue-router'
 import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
 import { useCosmeticsStore } from '../stores/cosmetics'
-import { lessons, cosmetics as cosmeticsData } from '../data/lessons'
+import { lessons, units, cosmetics as cosmeticsData } from '../data/lessons'
 import { hapticTap, hapticSuccess } from '../utils/haptics'
 import { playQuest } from '../utils/sounds'
 import AppLogo from '../components/AppLogo.vue'
+import BottomNav from '../components/BottomNav.vue'
 
 const router = useRouter()
 const gamification = useGamificationStore()
 const progress = useProgressStore()
 const cosmetics = useCosmeticsStore()
 const questsExpanded = ref(false)
+const freezeMessage = ref('')
 
 const PATH_STEP = 120
 const pathHeight = lessons.length * PATH_STEP + 40
@@ -193,6 +212,21 @@ function getLessonProgress(lessonId) {
   return progress.getLessonProgress(lessonId)
 }
 
+function isUnitUnlocked(unit) {
+  return unit.lessons.some(lessonId => isLessonUnlocked(lessonId))
+}
+
+function unitProgress(unit) {
+  return unit.lessons.filter(lessonId => progress.isLessonCompleted(lessonId)).length
+}
+
+function startUnit(unit) {
+  const target = unit.lessons.find(lessonId =>
+    isLessonUnlocked(lessonId) && !progress.isLessonCompleted(lessonId)
+  ) || unit.lessons.find(lessonId => isLessonUnlocked(lessonId))
+  if (target) startLesson(target)
+}
+
 function startLesson(lessonId) {
   if (!isLessonUnlocked(lessonId)) return
   hapticTap()
@@ -208,9 +242,9 @@ function claimQuest(questId) {
 }
 
 function showFreezeInfo() {
-  if (gamification.streakFreezes === 0) {
-    alert('Vous n\'avez pas de gel de série. Achetez-en un dans les paramètres pour 20 gemmes !')
-  }
+  freezeMessage.value = gamification.streakFreezes === 0
+    ? 'Vous n’avez pas de gel de série. Achetez-en un dans les paramètres pour 20 gemmes.'
+    : `Vous avez ${gamification.streakFreezes} gel(s) de série disponible(s).`
 }
 </script>
 
@@ -313,6 +347,45 @@ function showFreezeInfo() {
   flex: 1;
   padding: 1rem;
   padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+.unit-overview {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.25rem;
+  overflow-x: auto;
+}
+
+.unit-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  padding: 0.55rem 0.75rem;
+  color: var(--color-text);
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+}
+
+.unit-chip small {
+  color: var(--color-text-light);
+}
+
+.unit-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.freeze-message {
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  color: var(--color-text);
+  background: var(--color-card);
+  border: 2px solid var(--color-secondary);
+  border-radius: var(--radius-md);
 }
 
 /* Quests */
@@ -615,40 +688,7 @@ function showFreezeInfo() {
   }
 }
 
-/* Bottom nav */
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  background: var(--color-card);
-  border-top: 2px solid var(--color-border);
-  padding: 0.5rem;
-  z-index: 10;
-}
 
-.nav-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem;
-  color: var(--color-text-light);
-  border-radius: var(--radius-sm);
-  transition: color 0.2s;
-}
 
-.nav-item.active {
-  color: var(--color-secondary);
-}
 
-.nav-icon {
-  font-size: 1.5rem;
-}
-
-.nav-item span:last-child {
-  font-size: 0.75rem;
-}
 </style>
