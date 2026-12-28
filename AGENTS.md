@@ -46,7 +46,7 @@ npx playwright install --with-deps chromium
 - Les cosmétiques dans le même fichier.
 - `makeLesson` conserve aussi le tableau `vocabulary` de chaque leçon pour alimenter le dictionnaire et accepte `listenPhrases` pour générer deux écoutes de phrases complètes.
 
-`src/data/courses.js` contient huit cours théoriques avec sections, exemples audios, points clés et leçons associées. `getCourseForLesson()` et `getCourseForExercise()` fournissent le lien contextuel affiché par `QuizComponent.vue` dans chaque exercice.
+`src/data/courses.js` contient huit cours théoriques approfondis de six sections chacun, soit 48 sections et 130 exemples audios, avec points clés et leçons associées. `getCourseForLesson()` et `getCourseForExercise()` fournissent le lien contextuel affiché par `QuizComponent.vue` dans chaque exercice.
 
 `src/utils/dictionary.js` construit les traductions depuis les exercices et ce vocabulaire, puis ajoute les formes flexionnées et les conjugaisons au présent. `src/components/BulgarianText.vue` rend les mots bulgares cliquables, affiche le popup de traduction et colorie les mots nouveaux pendant une leçon inachevée. Les verbes restent des tokens individuels pour que leur conjugaison soit accessible même dans une phrase.
 
