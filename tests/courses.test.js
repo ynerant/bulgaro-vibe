@@ -8,6 +8,8 @@ test('course catalog contains structured sections and examples', () => {
   assert.equal(getCourseById('unknown'), null)
   assert.ok(courses.reduce((total, course) => total + course.sections.length, 0) >= 80)
   assert.ok(courses.reduce((total, course) => total + course.sections.reduce((sum, section) => sum + section.examples.length, 0), 0) >= 220)
+  assert.equal(courses.reduce((total, course) => total + course.sections.filter(section => section.details).length, 0), 80)
+  assert.equal(courses.reduce((total, course) => total + course.sections.reduce((sum, section) => sum + (section.details?.examples.length || 0), 0), 0), 160)
 
   for (const course of courses) {
     assert.ok(course.id && course.title && course.description, course.id)
@@ -30,6 +32,12 @@ test('course catalog contains structured sections and examples', () => {
       assert.ok(section.examples.length >= 2, `${course.id}: ${section.title}`)
       for (const example of section.examples) {
         assert.ok(example.bulgarian && example.french, `${course.id}: incomplete example`)
+      }
+      assert.ok(section.details?.paragraph?.trim(), `${course.id}: ${section.title}: missing details`)
+      assert.ok(section.details.examples.length >= 2, `${course.id}: ${section.title}: not enough detail examples`)
+      assert.ok(section.details.warning?.trim(), `${course.id}: ${section.title}: missing warning`)
+      for (const example of section.details.examples) {
+        assert.ok(example.bulgarian && example.french, `${course.id}: incomplete detail example`)
       }
     }
   }

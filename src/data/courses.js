@@ -1,4 +1,5 @@
 import { courseDeepening } from './course-deepening.js'
+import { courseDetails } from './course-details.js'
 
 const baseCourses = [
   {
@@ -721,7 +722,10 @@ export const courses = baseCourses.map(course => {
   const deepening = courseDeepening[course.id] || {}
   return {
     ...course,
-    sections: [...course.sections, ...(deepening.sections || [])],
+    sections: [...course.sections, ...(deepening.sections || [])].map((section, index) => ({
+      ...section,
+      details: courseDetails[course.id]?.[index] || null
+    })),
     dialogue: deepening.dialogue || null,
     practice: deepening.practice || []
   }
