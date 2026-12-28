@@ -68,7 +68,7 @@ const baseLessons = [
       { type: 'choice', prompt: 'Quel son fait la lettre Ч ?', options: ['tch', 'ch', 'j', 'ts'], correct: 0, explanation: 'Ч (tché) = son "tch".' },
       { type: 'listen', prompt: 'Écoute', audioText: 'Щ', options: ['chtcha', 'cha', 'tché', 'jè'], correct: 0, explanation: 'Щ (chtcha) = son "tch-tch".' },
       { type: 'order', prompt: 'Écris les 3 premières lettres', words: ['А', ',', 'Б', ',', 'В'], traps: ['Г', 'Д'], answer: 'А , Б , В', explanation: 'А, Б, В dans cet ordre.' },
-      { type: 'choice', prompt: 'Laquelle est la dernière lettre ?', options: ['Я', 'Ю', 'Э', 'Ъ'], correct: 0, explanation: 'Я (ya) est la 30ème lettre.' },
+      { type: 'choice', prompt: 'Laquelle est la dernière lettre ?', options: ['Я', 'Ю', 'Ь', 'Ъ'], correct: 0, explanation: 'Я (ya) est la 30ème lettre.' },
       { type: 'match', prompt: 'Associe les lettres voyelles', left: [{ text: 'А', pair: 1 }, { text: 'Е', pair: 2 }, { text: 'И', pair: 3 }, { text: 'О', pair: 4 }], right: [{ text: 'o', pair: 4 }, { text: 'a', pair: 1 }, { text: 'i', pair: 3 }, { text: 'e', pair: 2 }], explanation: 'А=a, Е=e, И=i, О=o.' },
       { type: 'listen', prompt: 'Écoute et identifie', audioText: 'Ю', options: ['Yu', 'Ya', 'Yo', 'Ye'], correct: 0, explanation: 'Ю (yu) = son "you".' }
     ]
@@ -155,7 +155,7 @@ const baseLessons = [
       { type: 'listen', prompt: 'Écoute', audioText: 'Дъщеря', options: ['Fille', 'Fils', 'Sœur', 'Frère'], correct: 0, explanation: 'Дъщеря = fille.' },
       { type: 'match', prompt: 'Associe les grands-parents et enfants', left: [{ text: 'Баба', pair: 1 }, { text: 'Дядо', pair: 2 }, { text: 'Син', pair: 3 }, { text: 'Дъщеря', pair: 4 }], right: [{ text: 'Fils', pair: 3 }, { text: 'Grand-mère', pair: 1 }, { text: 'Grand-père', pair: 2 }, { text: 'Fille', pair: 4 }], explanation: 'Баба=grand-mère, Дядо=grand-père, Син=fils. Дъщеря=Fille.' },
       { type: 'order', prompt: 'Construis : "C\'est mon frère"', words: ['Това', 'е', 'моят', 'брат'], traps: ['сестра', 'майка'], answer: 'Това е моят брат', explanation: 'Това е моят брат = C\'est mon frère.' },
-      { type: 'choice', prompt: 'Comment dit-on "famille" ?', options: ['Семејство', 'Приятели', 'Колеги', 'Съсед'], correct: 0, explanation: 'Семејство = famille.' },
+      { type: 'choice', prompt: 'Comment dit-on "famille" ?', options: ['Семейство', 'Приятели', 'Колеги', 'Съсед'], correct: 0, explanation: 'Семейство = famille.' },
       { type: 'listen', prompt: 'Écoute', audioText: 'Син', options: ['Fils', 'Fille', 'Frère', 'Père'], correct: 0, explanation: 'Син = fils.' },
       { type: 'choice', prompt: 'Comment dit-on "grand-père" ?', options: ['Дядо', 'Баба', 'Баща', 'Майка'], correct: 0, explanation: 'Дядо = grand-père.' }
     ]

@@ -63,6 +63,7 @@ function makeLesson({ words, phrases, ...meta }) {
 
   return {
     ...meta,
+    vocabulary: words,
     exercises: [
       ...words.slice(0, 4).map(word => makeChoice(word, words)),
       makeMatch(words.slice(4, 8), 'Associe les mots et leurs traductions'),
@@ -379,7 +380,7 @@ export const additionalLessons = [
     ],
     phrases: [
       { words: ['Отивам', 'на', 'кино'], french: 'Je vais au cinéma.' },
-      { words: ['Филмът', 'е', 'интересн'], french: 'Le film est intéressant.' },
+      { words: ['Филмът', 'е', 'интересна'], french: 'Le film est intéressant.' },
       { words: ['Обичам', 'изкуството'], french: 'J’aime l’art.' }
     ]
   }),

@@ -32,7 +32,7 @@ export const vocabulary = {
     { bulgarian: 'Дъщеря', transliteration: 'Dastcherya', french: 'Fille' },
     { bulgarian: 'Баба', transliteration: 'Baba', french: 'Grand-mère' },
     { bulgarian: 'Дядо', transliteration: 'Dyado', french: 'Grand-père' },
-    { bulgarian: 'Семејство', transliteration: 'Semejstvo', french: 'Famille' }
+    { bulgarian: 'Семейство', transliteration: 'Semejstvo', french: 'Famille' }
   ],
   food: [
     { bulgarian: 'Хляб', transliteration: 'Hlyab', french: 'Pain' },

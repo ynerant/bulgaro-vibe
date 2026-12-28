@@ -16,14 +16,12 @@ for (const [path, heading] of routes) {
   })
 }
 
-test('bottom navigation reaches the main views', async ({ page }) => {
+test('bottom navigation reaches the main views without the revision entry', async ({ page }) => {
   await page.goto('/bulgaro-vibe/')
+  await expect(page.locator('.bottom-nav a').filter({ hasText: 'Révision' })).toHaveCount(0)
 
   await page.locator('.bottom-nav a').filter({ hasText: 'Dico' }).click()
   await expect(page).toHaveURL(/\/bulgaro-vibe\/vocabulary$/)
-
-  await page.locator('.bottom-nav a').filter({ hasText: 'Révision' }).click()
-  await expect(page).toHaveURL(/\/bulgaro-vibe\/review$/)
 
   await page.locator('.bottom-nav a').filter({ hasText: 'Profil' }).click()
   await expect(page).toHaveURL(/\/bulgaro-vibe\/profile$/)
