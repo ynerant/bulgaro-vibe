@@ -637,8 +637,11 @@ function showFreezeInfo() {
   padding: 2px 6px;
   background: var(--color-bg-alt);
   border-radius: 4px;
+  max-width: 140px;
+  overflow: hidden;
   font-size: 0.7rem;
   white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--color-text-light);
   font-weight: 500;
 }
