@@ -32,7 +32,7 @@ npx playwright install --with-deps chromium
 - Pinia pour les stores dans `src/stores/`.
 - Vue Router avec `createWebHistory` dans `src/router/index.js`.
 - JavaScript ES modules, pas TypeScript.
-- Les vues principales sont `Home.vue`, `Lesson.vue`, `Review.vue`, `Favorites.vue`, `Vocabulary.vue`, `Shop.vue`, `Profile.vue` et `Settings.vue`. Les pages `/review` et `/favorites` restent accessibles directement et depuis le profil, mais leurs entrées ont été retirées du menu principal.
+- Les vues principales sont `Home.vue`, `Lesson.vue`, `Courses.vue`, `Course.vue`, `Review.vue`, `Favorites.vue`, `Vocabulary.vue`, `Shop.vue`, `Profile.vue` et `Settings.vue`. Les pages `/review` et `/favorites` restent accessibles directement et depuis le profil, mais leurs entrées ont été retirées du menu principal. `/courses` et `/courses/:id` sont accessibles depuis la navigation « Cours ».
 
 ### Contenu pédagogique
 
@@ -45,6 +45,8 @@ npx playwright install --with-deps chromium
 - Des associations de 4 paires et des mots piégeux (`traps`) pour les compositions.
 - Les cosmétiques dans le même fichier.
 - `makeLesson` conserve aussi le tableau `vocabulary` de chaque leçon pour alimenter le dictionnaire et accepte `listenPhrases` pour générer deux écoutes de phrases complètes.
+
+`src/data/courses.js` contient huit cours théoriques avec sections, exemples audios, points clés et leçons associées. `getCourseForLesson()` et `getCourseForExercise()` fournissent le lien contextuel affiché par `QuizComponent.vue` dans chaque exercice.
 
 `src/utils/dictionary.js` construit les traductions depuis les exercices et ce vocabulaire, puis ajoute les formes flexionnées et les conjugaisons au présent. `src/components/BulgarianText.vue` rend les mots bulgares cliquables, affiche le popup de traduction et colorie les mots nouveaux pendant une leçon inachevée. Les verbes restent des tokens individuels pour que leur conjugaison soit accessible même dans une phrase.
 
@@ -88,8 +90,8 @@ Ne pas remplacer ce mécanisme par une branche `gh-pages` : le déploiement se f
 
 ## Tests et CI
 
-- `npm test` exécute 31 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, absence de doublons, dictionnaire et couverture de tous les mots des leçons, progression, vies, gamification, cosmétiques, favoris, sauvegardes, vitesse vocale, stockage et assets PWA.
-- `npm run test:e2e` exécute 41 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation sans « Révision », favoris et révision, export/import JSON, vitesse vocale, recherche, clavier, dictionnaires et conjugaisons, boutique, réglages, profil, vies, assets, animations, hors-ligne, affichage mobile, rendu de toutes les leçons, nouvelle leçon complète, retries/XP et parcours complet d’une leçon.
+- `npm test` exécute 33 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, cours théoriques et correspondance des liens, absence de doublons, dictionnaire et couverture de tous les mots des leçons, progression, vies, gamification, cosmétiques, favoris, sauvegardes, vitesse vocale, stockage et assets PWA.
+- `npm run test:e2e` exécute 44 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation sans « Révision », catalogue et détail des cours, liens depuis les exercices, favoris et révision, export/import JSON, vitesse vocale, recherche, clavier, dictionnaires et conjugaisons, boutique, réglages, profil, vies, assets, animations, hors-ligne, affichage mobile, rendu de toutes les leçons, nouvelle leçon complète, retries/XP et parcours complet d’une leçon.
 - La configuration Playwright compile puis démarre `vite preview` sur `127.0.0.1:3100` et utilise la base `/bulgaro-vibe/` ; les tests visent donc le build de production, pas le serveur de développement.
 - `.github/workflows/test.yml` exécute les tests unitaires, installe Chromium, exécute Playwright puis build sur les pull requests.
 - `.github/workflows/deploy.yml` exécute les mêmes vérifications avant le build et le déploiement sur `main`.

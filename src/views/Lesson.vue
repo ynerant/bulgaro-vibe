@@ -39,7 +39,7 @@
         <div v-else-if="currentExercise" class="exercise-container">
           <div v-if="isRetry" class="retry-banner">🔄 Révision</div>
           <h2 class="exercise-title"><BulgarianText :text="currentExercise.prompt" :new-words="isLessonNew" /></h2>
-          <QuizComponent :exercise="currentExercise" :new-words="isLessonNew" @answer="handleAnswer" />
+          <QuizComponent :exercise="currentExercise" :new-words="isLessonNew" :course="currentCourse" @answer="handleAnswer" />
         </div>
 
         <!-- Lesson complete -->
@@ -70,6 +70,7 @@ import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
 import { useLivesStore } from '../stores/lives'
 import { lessons } from '../data/lessons'
+import { getCourseForExercise } from '../data/courses'
 import QuizComponent from '../components/QuizComponent.vue'
 import BulgarianText from '../components/BulgarianText.vue'
 import { getReviewEntries, getReviewKeys, normalizeReviewText } from '../utils/review'
@@ -110,6 +111,8 @@ const currentExercise = computed(() => {
     return null
   }
 })
+
+const currentCourse = computed(() => getCourseForExercise(lesson.value?.id, currentExercise.value))
 
 const isLessonNew = computed(() => {
   return lesson.value ? !progress.isLessonCompleted(lesson.value.id) : false

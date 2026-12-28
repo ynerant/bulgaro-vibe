@@ -1,5 +1,10 @@
 <template>
   <div class="quiz-component">
+    <RouterLink v-if="course" :to="`/courses/${course.id}`" class="exercise-course-link">
+      <span aria-hidden="true">📚</span>
+      <span>Cours : {{ course.title }}</span>
+    </RouterLink>
+
     <!-- Choice exercises (options shuffled) -->
     <div v-if="exercise.type === 'choice'" class="options-grid layout-choice">
       <div
@@ -200,6 +205,10 @@ const props = defineProps({
   newWords: {
     type: Boolean,
     default: false
+  },
+  course: {
+    type: Object,
+    default: null
   }
 })
 
@@ -471,6 +480,22 @@ function continueNext() {
   flex-direction: column;
   gap: 1.5rem;
   flex: 1;
+}
+
+.exercise-course-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.45rem 0.65rem;
+  color: var(--color-secondary);
+  background: var(--color-bg-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .options-grid {
