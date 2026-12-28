@@ -12,6 +12,8 @@ Application web gamifiée pour apprendre le bulgare depuis le français. Le dép
 - Gamification locale : XP, gemmes virtuelles, séries, quêtes et cosmétiques.
 - Vies avec recharge progressive et rechargement gratuit.
 - Synthèse vocale bulgare, effets sonores et clavier cyrillique disponible.
+- Mots bulgares cliquables dans les énoncés : traduction, conjugaison au présent et coloration des mots nouveaux.
+- Navigation principale simplifiée, sans entrée « Révision ».
 - Interface mobile, mode sombre automatique et PWA.
 - Identité visuelle custom : logo SVG, icônes PWA 180/192/512, variante maskable et animations avec respect de `prefers-reduced-motion`.
 - Aucun système d’amis, de classement ou de microtransaction avec de l’argent réel.
@@ -29,7 +31,8 @@ Application web gamifiée pour apprendre le bulgare depuis le français. Le dép
 ```bash
 npm ci
 npm run dev -- --port 3000 --host 127.0.0.1
-```\n
+```
+
 Ouvrir `http://127.0.0.1:3000/bulgaro-vibe/`. Le base Vite est `/bulgaro-vibe/`.
 
 ## Vérifications
@@ -40,7 +43,7 @@ npm run test:e2e
 npm run build
 ```
 
-La suite comprend 13 tests unitaires et 25 scénarios Playwright : contenu pédagogique, stores, progression, vies, gamification, cosmétiques, dictionnaire, révision, boutique, réglages, profil, navigation, assets PWA, animations, nouvelles leçons et parcours complet d’une leçon.
+La suite comprend 16 tests unitaires et 28 scénarios Playwright : contenu pédagogique, stores, progression, vies, gamification, cosmétiques, dictionnaire et couverture de tous les mots des leçons, révision, boutique, réglages, profil, navigation, assets PWA, animations, nouvelles leçons, mots interactifs et parcours complet d’une leçon.
 
 Les tests Playwright démarrent automatiquement le serveur Vite local. Pour installer le navigateur localement :
 
@@ -65,8 +68,9 @@ Site : https://ynerant.github.io/bulgaro-vibe/
 
 ## Structure
 
-- `src/data/lessons.js` et `lessons-additional.js` : unités, leçons, exercices et cosmétiques.
-- `src/components/` : logo, quiz, clavier cyrillique et cartes de leçon.
+- `src/data/lessons.js` et `lessons-additional.js` : unités, leçons, exercices, vocabulaire et cosmétiques.
+- `src/utils/dictionary.js` : traductions, formes flexionnées et conjugaisons au présent.
+- `src/components/` : logo, quiz, mots interactifs, clavier cyrillique et cartes de leçon.
 - `src/views/` : accueil, leçon, révision, vocabulaire, boutique, profil et réglages.
 - `src/stores/` : progression, gamification, vies et cosmétiques.
 - `public/` : PWA, logo et icônes SVG/PNG, service worker et redirection SPA pour GitHub Pages.

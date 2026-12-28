@@ -13,14 +13,14 @@
         }"
         @click="selectOption(index, option)"
       >
-        <span class="option-text">{{ option.text }}</span>
+        <span class="option-text"><BulgarianText :text="option.text" :new-words="newWords" /></span>
       </div>
     </div>
 
     <!-- Fill-in-the-blank exercises -->
     <div v-else-if="exercise.type === 'fill'" class="fill-container">
       <div class="fill-prompt" @click="speakIfCyrillic(exercise.prompt)">
-        {{ exercise.prompt }}
+        <BulgarianText :text="exercise.prompt" :new-words="newWords" />
       </div>
       <div class="fill-hint" v-if="exercise.hint">💡 {{ exercise.hint }}</div>
       <div class="fill-hint typing-hint">⌨️ Tu peux taper en cyrillique ou en latin</div>
@@ -42,7 +42,7 @@
         @backspace="backspace"
       />
       <div v-if="showResult && !isCorrect" class="correct-answer">
-        Réponse attendue : <strong>{{ exercise.answer }}</strong>
+        Réponse attendue : <strong><BulgarianText :text="exercise.answer" :new-words="newWords" /></strong>
         <span class="translit-answer" v-if="exercise.transliteration">({{ exercise.transliteration }})</span>
       </div>
       <button
@@ -57,7 +57,7 @@
 
     <!-- Matching pairs exercise -->
     <div v-else-if="exercise.type === 'match'" class="match-container">
-      <div class="match-prompt">{{ exercise.prompt }}</div>
+      <div class="match-prompt"><BulgarianText :text="exercise.prompt" :new-words="newWords" /></div>
       <div class="match-grid">
         <div class="match-column">
           <div
@@ -67,7 +67,7 @@
             :class="{ selected: selectedLeft === i, matched: matchedLeft.includes(i) }"
             @click="selectLeft(i, item.text)"
           >
-            {{ item.text }}
+            <BulgarianText :text="item.text" :new-words="newWords" />
           </div>
         </div>
         <div class="match-column">
@@ -78,7 +78,7 @@
             :class="{ selected: selectedRight === i, matched: matchedRight.includes(i) }"
             @click="selectRight(i, item.text)"
           >
-            {{ item.text }}
+            <BulgarianText :text="item.text" :new-words="newWords" />
           </div>
         </div>
       </div>
@@ -89,7 +89,7 @@
 
     <!-- Listening exercise -->
     <div v-else-if="exercise.type === 'listen'" class="listen-container">
-      <div class="listen-prompt">{{ exercise.prompt }}</div>
+      <div class="listen-prompt"><BulgarianText :text="exercise.prompt" :new-words="newWords" /></div>
       <button class="listen-btn" @click="playAudio">
         <span class="listen-icon">🔊</span>
         <span>Écouter</span>
@@ -106,14 +106,14 @@
           }"
           @click="selectOption(index, option)"
         >
-          {{ option.text }}
+          <BulgarianText :text="option.text" :new-words="newWords" />
         </div>
       </div>
     </div>
 
     <!-- Word ordering exercise (with trap words) -->
     <div v-else-if="exercise.type === 'order'" class="order-container">
-      <div class="order-prompt">{{ exercise.prompt }}</div>
+      <div class="order-prompt"><BulgarianText :text="exercise.prompt" :new-words="newWords" /></div>
       <div class="order-answer-area" :class="{ correct: showResult && isCorrect, wrong: showResult && !isCorrect }">
         <span
           v-for="(word, i) in orderedWords"
@@ -121,7 +121,7 @@
           class="order-word"
           @click="removeWord(i)"
         >
-          {{ word }}
+          <BulgarianText :text="word" :new-words="newWords" />
         </span>
         <span v-if="orderedWords.length === 0" class="order-placeholder">Touchez les mots pour construire la phrase</span>
       </div>
@@ -133,7 +133,7 @@
           :class="{ trap: word.trap }"
           @click="addWord(word, i)"
         >
-          {{ word.text }}
+          <BulgarianText :text="word.text" :new-words="newWords" />
         </div>
       </div>
       <button
@@ -144,7 +144,7 @@
         Vérifier
       </button>
       <div v-if="showResult && !isCorrect" class="correct-answer">
-        Phrase correcte : <strong>{{ exercise.answer }}</strong>
+        Phrase correcte : <strong><BulgarianText :text="exercise.answer" :new-words="newWords" /></strong>
       </div>
     </div>
 
@@ -166,11 +166,16 @@ import { hapticSuccess, hapticError, hapticTap } from '../utils/haptics'
 import { playCorrect, playIncorrect, playTap } from '../utils/sounds'
 import { speakBulgarian, isTtsAvailable } from '../utils/tts'
 import CyrillicKeyboard from './CyrillicKeyboard.vue'
+import BulgarianText from './BulgarianText.vue'
 
 const props = defineProps({
   exercise: {
     type: Object,
     required: true
+  },
+  newWords: {
+    type: Boolean,
+    default: false
   }
 })
 

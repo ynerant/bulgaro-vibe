@@ -38,8 +38,8 @@
         <!-- Exercise -->
         <div v-else-if="currentExercise" class="exercise-container">
           <div v-if="isRetry" class="retry-banner">🔄 Révision</div>
-          <h2 class="exercise-title">{{ currentExercise.prompt }}</h2>
-          <QuizComponent :exercise="currentExercise" @answer="handleAnswer" />
+          <h2 class="exercise-title"><BulgarianText :text="currentExercise.prompt" :new-words="isLessonNew" /></h2>
+          <QuizComponent :exercise="currentExercise" :new-words="isLessonNew" @answer="handleAnswer" />
         </div>
 
         <!-- Lesson complete -->
@@ -71,6 +71,7 @@ import { useProgressStore } from '../stores/progress'
 import { useLivesStore } from '../stores/lives'
 import { lessons } from '../data/lessons'
 import QuizComponent from '../components/QuizComponent.vue'
+import BulgarianText from '../components/BulgarianText.vue'
 import { hapticSuccess, hapticError } from '../utils/haptics'
 import { playComplete } from '../utils/sounds'
 
@@ -106,6 +107,10 @@ const currentExercise = computed(() => {
     loadError.value = 'Erreur currentExercise: ' + e.message
     return null
   }
+})
+
+const isLessonNew = computed(() => {
+  return lesson.value ? !progress.isLessonCompleted(lesson.value.id) : false
 })
 
 const progressPercent = computed(() => {

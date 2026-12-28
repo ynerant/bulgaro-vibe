@@ -32,7 +32,7 @@ npx playwright install --with-deps chromium
 - Pinia pour les stores dans `src/stores/`.
 - Vue Router avec `createWebHistory` dans `src/router/index.js`.
 - JavaScript ES modules, pas TypeScript.
-- Les vues principales sont `Home.vue`, `Lesson.vue`, `Review.vue`, `Vocabulary.vue`, `Shop.vue`, `Profile.vue` et `Settings.vue`.
+- Les vues principales sont `Home.vue`, `Lesson.vue`, `Review.vue`, `Vocabulary.vue`, `Shop.vue`, `Profile.vue` et `Settings.vue`. La page `/review` reste disponible directement, mais son entrée a été retirée du menu principal.
 
 ### Contenu pédagogique
 
@@ -44,6 +44,9 @@ npx playwright install --with-deps chromium
 - Les types `choice`, `match`, `listen` et `order`.
 - Des associations de 4 paires et des mots piégeux (`traps`) pour les compositions.
 - Les cosmétiques dans le même fichier.
+- `makeLesson` conserve aussi le tableau `vocabulary` de chaque leçon pour alimenter le dictionnaire.
+
+`src/utils/dictionary.js` construit les traductions depuis les exercices et ce vocabulaire, puis ajoute les formes flexionnées et les conjugaisons au présent. `src/components/BulgarianText.vue` rend les mots bulgares cliquables, affiche le popup de traduction et colorie les mots nouveaux pendant une leçon inachevée. Les verbes restent des tokens individuels pour que leur conjugaison soit accessible même dans une phrase.
 
 `src/components/QuizComponent.vue` gère l’affichage et le mélange des options. `src/components/CyrillicKeyboard.vue` est disponible pour les réponses à saisir, même si les leçons actuelles privilégient les choix et les associations.
 
@@ -80,8 +83,8 @@ Ne pas remplacer ce mécanisme par une branche `gh-pages` : le déploiement se f
 
 ## Tests et CI
 
-- `npm test` exécute 13 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, dictionnaire, progression, vies, gamification, cosmétiques et assets PWA.
-- `npm run test:e2e` exécute 25 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation, dictionnaire, révision, boutique, réglages, profil, vies, assets, animations, rendu de toutes les leçons, nouvelle leçon complète et parcours complet d’une leçon.
+- `npm test` exécute 16 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, dictionnaire et couverture de tous les mots des leçons, progression, vies, gamification, cosmétiques et assets PWA.
+- `npm run test:e2e` exécute 28 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation sans « Révision », dictionnaire, conjugaison dans une phrase, mots nouveaux, révision, boutique, réglages, profil, vies, assets, animations, rendu de toutes les leçons, nouvelle leçon complète et parcours complet d’une leçon.
 - La configuration Playwright démarre Vite sur `127.0.0.1:3000` et utilise le base `/bulgaro-vibe/`.
 - `.github/workflows/test.yml` exécute les tests unitaires, installe Chromium, exécute Playwright puis build sur les pull requests.
 - `.github/workflows/deploy.yml` exécute les mêmes vérifications avant le build et le déploiement sur `main`.
