@@ -1,4 +1,6 @@
-export const courses = [
+import { courseDeepening } from './course-deepening.js'
+
+const baseCourses = [
   {
     id: 'alphabet',
     title: 'Alphabet et prononciation',
@@ -714,6 +716,16 @@ export const courses = [
     relatedLessons: ['numbers', 'time', 'routine']
   }
 ]
+
+export const courses = baseCourses.map(course => {
+  const deepening = courseDeepening[course.id] || {}
+  return {
+    ...course,
+    sections: [...course.sections, ...(deepening.sections || [])],
+    dialogue: deepening.dialogue || null,
+    practice: deepening.practice || []
+  }
+})
 
 const coursesById = new Map(courses.map(course => [course.id, course]))
 

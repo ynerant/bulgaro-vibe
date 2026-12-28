@@ -48,6 +48,41 @@
           <p v-if="section.tip" class="section-tip"><strong>À retenir :</strong> {{ section.tip }}</p>
         </article>
 
+        <section v-if="course.dialogue" class="course-dialogue" aria-labelledby="dialogue-title">
+          <h2 id="dialogue-title">{{ course.dialogue.title }}</h2>
+          <p>Écoutez le dialogue, puis répétez chaque réplique à voix haute.</p>
+          <div class="dialogue-list">
+            <div v-for="line in course.dialogue.lines" :key="line.bulgarian" class="dialogue-line">
+              <div class="dialogue-copy">
+                <div class="dialogue-bulgarian" lang="bg">{{ line.bulgarian }}</div>
+                <div class="dialogue-french">{{ line.french }}</div>
+              </div>
+              <button
+                type="button"
+                class="speak-button"
+                :aria-label="`Écouter : ${line.bulgarian}`"
+                title="Écouter"
+                @click="speak(line.bulgarian)"
+              >🔊</button>
+            </div>
+          </div>
+        </section>
+
+        <section v-if="course.practice && course.practice.length" class="course-practice" aria-labelledby="practice-title">
+          <h2 id="practice-title">À vous de jouer</h2>
+          <p>Essayez de répondre avant d’ouvrir la correction.</p>
+          <div class="practice-list">
+            <div v-for="item in course.practice" :key="item.prompt" class="practice-card">
+              <p>{{ item.prompt }}</p>
+              <details class="practice-answer">
+                <summary>Voir la réponse</summary>
+                <p class="practice-answer-bg" lang="bg">{{ item.answer }}</p>
+                <p v-if="item.explanation">{{ item.explanation }}</p>
+              </details>
+            </div>
+          </div>
+        </section>
+
         <section class="key-points" aria-labelledby="key-points-title">
           <h2 id="key-points-title">Les points essentiels</h2>
           <ul>
@@ -275,6 +310,76 @@ function speak(text) {
   border-left: 4px solid var(--color-secondary);
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
+}
+
+.course-dialogue,
+.course-practice {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.course-dialogue > p,
+.course-practice > p {
+  margin-top: 0.25rem;
+  color: var(--color-text-light);
+  font-size: 0.875rem;
+}
+
+.dialogue-list,
+.practice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.dialogue-line,
+.practice-card {
+  padding: 0.75rem;
+  background: var(--color-bg-alt);
+  border-radius: var(--radius-sm);
+}
+
+.dialogue-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dialogue-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.dialogue-bulgarian,
+.practice-answer-bg {
+  color: var(--color-text);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.dialogue-french,
+.practice-card > p,
+.practice-answer p {
+  color: var(--color-text-light);
+  font-size: 0.875rem;
+}
+
+.practice-answer {
+  margin-top: 0.5rem;
+}
+
+.practice-answer summary {
+  color: var(--color-secondary);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.practice-answer-bg {
+  margin-top: 0.5rem;
 }
 
 .key-points ul {
