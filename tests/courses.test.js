@@ -6,10 +6,12 @@ import { lessons } from '../src/data/lessons.js'
 test('course catalog contains structured sections and examples', () => {
   assert.equal(courses.length, 8)
   assert.equal(getCourseById('unknown'), null)
+  assert.ok(courses.reduce((total, course) => total + course.sections.length, 0) >= 48)
+  assert.ok(courses.reduce((total, course) => total + course.sections.reduce((sum, section) => sum + section.examples.length, 0), 0) >= 120)
 
   for (const course of courses) {
     assert.ok(course.id && course.title && course.description, course.id)
-    assert.ok(course.sections.length >= 3, course.id)
+    assert.ok(course.sections.length >= 6, course.id)
     assert.ok(course.keyPoints.length >= 3, course.id)
     assert.ok(course.relatedLessons.length >= 2, course.id)
 

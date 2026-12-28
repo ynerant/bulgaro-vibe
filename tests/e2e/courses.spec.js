@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { courses } from '../../src/data/courses.js'
 
 test('course catalog is reachable from the bottom navigation', async ({ page }) => {
   await page.goto('/bulgaro-vibe/')
@@ -13,7 +14,7 @@ test('course catalog is reachable from the bottom navigation', async ({ page }) 
   await page.locator('.course-card').first().click()
   await expect(page).toHaveURL(/\/bulgaro-vibe\/courses\/alphabet$/)
   await expect(page.locator('h1')).toHaveText('Alphabet et prononciation')
-  await expect(page.locator('.course-section')).toHaveCount(3)
+  await expect(page.locator('.course-section')).toHaveCount(courses.find(course => course.id === 'alphabet').sections.length)
   await expect(page.locator('.example-card').first()).toBeVisible()
 
   await page.locator('.back-link').click()
@@ -37,7 +38,7 @@ test('course detail works on a small screen with a direct URL', async ({ page })
   await page.goto('/bulgaro-vibe/courses/present-tense')
 
   await expect(page.locator('h1')).toHaveText('Le présent des verbes')
-  await expect(page.locator('.course-section')).toHaveCount(3)
+  await expect(page.locator('.course-section')).toHaveCount(courses.find(course => course.id === 'present-tense').sections.length)
   await expect(page.locator('.bottom-nav')).toBeVisible()
   const hasOverflow = await page.evaluate(() =>
     document.documentElement.scrollWidth > window.innerWidth
