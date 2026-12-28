@@ -8,6 +8,7 @@ Application web gamifiée pour apprendre le bulgare depuis le français. Le dép
 
 - 22 unités, 200 leçons, 2 400 exercices et 12 exercices par leçon.
 - Exercices de choix, association, écoute et composition de phrases.
+- Huit cours théoriques structurés avec exemples audios, points clés et liens depuis les exercices.
 - Progression séquentielle : une leçon se débloque après la précédente, y compris pour les URL directes.
 - Gamification locale : XP, gemmes virtuelles, séries, quêtes et cosmétiques.
 - Vies avec recharge progressive et rechargement gratuit.
@@ -47,7 +48,7 @@ npm run test:e2e
 npm run build
 ```
 
-La suite comprend 31 tests unitaires et 41 scénarios Playwright : contenu pédagogique et absence de doublons, stores, progression, vies, gamification, cosmétiques, dictionnaire et couverture de tous les mots des leçons, favoris et révision, export/import de sauvegarde, vitesse vocale, boutique, réglages, profil, navigation, recherche, accessibilité clavier, assets PWA, animations, hors-ligne, affichage mobile, nouvelles leçons, mots interactifs et parcours complet d’une leçon.
+La suite comprend 33 tests unitaires et 44 scénarios Playwright : contenu pédagogique et absence de doublons, cours théoriques et correspondance des liens, stores, progression, vies, gamification, cosmétiques, dictionnaire et couverture de tous les mots des leçons, favoris et révision, export/import de sauvegarde, vitesse vocale, boutique, réglages, profil, navigation, recherche, accessibilité clavier, assets PWA, animations, hors-ligne, affichage mobile, nouvelles leçons, mots interactifs et parcours complet d’une leçon.
 
 Les tests Playwright compilent puis servent automatiquement le build de production sur `127.0.0.1:3100`, afin de tester le véritable artefact déployé, y compris le service worker hors-ligne. Pour installer le navigateur localement :
 
@@ -73,11 +74,12 @@ Site : https://ynerant.github.io/bulgaro-vibe/
 ## Structure
 
 - `src/data/lessons.js`, `lessons-additional.js` et `curriculum.js` : unités, leçons, exercices, vocabulaire et cosmétiques.
+- `src/data/courses.js` : cours théoriques, exemples et correspondance avec les leçons et exercices.
 - `src/utils/dictionary.js` : traductions, formes flexionnées et conjugaisons au présent.
 - `src/utils/storage.js` et `review.js` : persistence locale sûre et file de révision.
 - `src/utils/backup.js` : export, validation et restauration des sauvegardes JSON.
 - `src/components/` : logo, navigation commune, quiz, mots interactifs, clavier cyrillique et cartes de leçon.
-- `src/views/` : accueil, leçon, révision, favoris, vocabulaire, boutique, profil, réglages et page 404.
+- `src/views/` : accueil, leçon, cours et détail d’un cours, révision, favoris, vocabulaire, boutique, profil, réglages et page 404.
 - `src/stores/` : progression, gamification, vies, cosmétiques et favoris.
 - `public/` : PWA, logo et icônes SVG/PNG, service worker avec précache généré au build et redirection SPA pour GitHub Pages.
 - `tests/` : tests unitaires et tests Playwright.

@@ -19,6 +19,15 @@
       <span>Dico</span>
     </RouterLink>
     <RouterLink
+      to="/courses"
+      class="nav-item"
+      :class="{ active: isActive('/courses') }"
+      :aria-current="isActive('/courses') ? 'page' : undefined"
+    >
+      <span class="nav-icon" aria-hidden="true">📚</span>
+      <span>Cours</span>
+    </RouterLink>
+    <RouterLink
       to="/profile"
       class="nav-item"
       :class="{ active: isActive('/profile') }"
