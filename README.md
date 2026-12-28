@@ -8,7 +8,7 @@ Application web gamifiée pour apprendre le bulgare depuis le français. Le dép
 
 - 22 unités, 200 leçons, 2 400 exercices et 12 exercices par leçon.
 - Exercices de choix, association, écoute et composition de phrases.
-- Huit cours théoriques structurés avec exemples audios, points clés et liens depuis les exercices.
+- Huit cours théoriques approfondis : six sections par cours, 130 exemples audios, points clés et liens depuis les exercices.
 - Progression séquentielle : une leçon se débloque après la précédente, y compris pour les URL directes.
 - Gamification locale : XP, gemmes virtuelles, séries, quêtes et cosmétiques.
 - Vies avec recharge progressive et rechargement gratuit.
