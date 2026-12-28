@@ -44,6 +44,19 @@
         </div>
       </section>
 
+      <section class="profile-shortcuts" aria-label="Carnet et révision">
+        <RouterLink to="/favorites" class="profile-shortcut">
+          <span aria-hidden="true">☆</span>
+          <span>Mes favoris</span>
+          <strong>{{ favorites.items.length }}</strong>
+        </RouterLink>
+        <RouterLink to="/review" class="profile-shortcut">
+          <span aria-hidden="true">🔄</span>
+          <span>Mots à réviser</span>
+          <strong>{{ reviewCount }}</strong>
+        </RouterLink>
+      </section>
+
       <section class="badges-section">
         <h2>Badges</h2>
         <div class="badges-grid">
@@ -69,22 +82,28 @@
 </template>
 
 <script setup>
-import { onMounted, computed } from 'vue'
+import { onMounted, computed, ref } from 'vue'
 import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
 import { useCosmeticsStore } from '../stores/cosmetics'
 import { cosmetics as cosmeticsData } from '../data/lessons'
-import { removeStorage } from '../utils/storage'
+import { useFavoritesStore } from '../stores/favorites'
+import { readStorage, removeStorage } from '../utils/storage'
 import BottomNav from '../components/BottomNav.vue'
 
 const gamification = useGamificationStore()
 const progress = useProgressStore()
 const cosmetics = useCosmeticsStore()
+const favorites = useFavoritesStore()
+const reviewCount = ref(0)
 
 onMounted(() => {
   gamification.loadFromStorage()
   progress.loadFromStorage()
   cosmetics.loadFromStorage()
+  favorites.load()
+  const reviewWords = readStorage('bulgaro_review', [])
+  reviewCount.value = Array.isArray(reviewWords) ? reviewWords.length : 0
 })
 
 const equippedFrame = computed(() => {
@@ -96,6 +115,8 @@ function resetProgress() {
   if (confirm('Êtes-vous sûr de vouloir réinitialiser toute votre progression ?')) {
     gamification.reset()
     progress.reset()
+    favorites.reset()
+    reviewCount.value = 0
     removeStorage('bulgaro_review')
   }
 }
@@ -200,6 +221,29 @@ function resetProgress() {
 .stat-label {
   font-size: 0.75rem;
   color: var(--color-text-light);
+}
+
+.profile-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.profile-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem;
+  color: var(--color-text);
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.profile-shortcut strong {
+  margin-left: auto;
+  color: var(--color-secondary);
 }
 
 .badges-section h2 {

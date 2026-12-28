@@ -63,6 +63,18 @@ test('streak freezes, audio settings and reset work', () => {
   assert.equal(storage.getItem('bulgaro_settings'), null)
 })
 
+test('speech rate is persisted and restored safely', () => {
+  const storage = setupStore()
+  const gamification = useGamificationStore()
+
+  gamification.setTtsRate(0.65)
+  assert.equal(gamification.ttsRate, 0.65)
+  assert.equal(JSON.parse(storage.getItem('bulgaro_settings')).ttsRate, 0.65)
+
+  gamification.setTtsRate('invalid')
+  assert.equal(gamification.ttsRate, 0.85)
+})
+
 test('lesson and review activity updates quests and badges', () => {
   setupStore()
   const gamification = useGamificationStore()

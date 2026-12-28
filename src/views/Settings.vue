@@ -88,6 +88,39 @@
             <span class="toggle-slider"></span>
           </button>
         </div>
+        <div class="setting-item">
+          <div class="setting-info">
+            <span class="setting-icon">🐢</span>
+            <div>
+              <label for="tts-rate" class="setting-name">Vitesse de la voix</label>
+              <span class="setting-desc">Ajuste la prononciation bulgare</span>
+            </div>
+          </div>
+          <select id="tts-rate" class="rate-select" :value="gamification.ttsRate" @change="changeTtsRate">
+            <option :value="0.65">Lente</option>
+            <option :value="0.85">Normale</option>
+            <option :value="1">Rapide</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="setting-group">
+        <h2>Sauvegarde locale</h2>
+        <div class="setting-item backup-item">
+          <div class="setting-info">
+            <span class="setting-icon">📦</span>
+            <div>
+              <span class="setting-name">Exporter ou importer</span>
+              <span class="setting-desc">Sauvegardez votre progression sur cet appareil</span>
+            </div>
+          </div>
+          <div class="backup-actions">
+            <button class="buy-btn" type="button" @click="exportBackup">Exporter</button>
+            <button class="buy-btn" type="button" @click="chooseImport">Importer</button>
+            <input ref="importInput" class="import-input" type="file" accept=".json,application/json" @change="importBackup">
+          </div>
+        </div>
+        <p v-if="backupMessage" class="setting-feedback" role="status">{{ backupMessage }}</p>
       </section>
 
       <section class="setting-group">
@@ -128,27 +161,34 @@ import { useGamificationStore } from '../stores/gamification'
 import { useProgressStore } from '../stores/progress'
 import { useLivesStore } from '../stores/lives'
 import { useCosmeticsStore } from '../stores/cosmetics'
+import { useFavoritesStore } from '../stores/favorites'
 import { removeStorage } from '../utils/storage'
 import BottomNav from '../components/BottomNav.vue'
 import { setSoundEnabled } from '../utils/sounds'
-import { setTtsEnabled } from '../utils/tts'
+import { setTtsEnabled, setTtsRate } from '../utils/tts'
+import { createBackup, parseBackup, applyBackup } from '../utils/backup'
 
 const router = useRouter()
 const gamification = useGamificationStore()
 const progress = useProgressStore()
 const lives = useLivesStore()
 const cosmetics = useCosmeticsStore()
+const favorites = useFavoritesStore()
 const freezeMessage = ref('')
+const backupMessage = ref('')
+const importInput = ref(null)
 
 // Sync settings with utils
 const unsubscribe = gamification.$subscribe((mutation, state) => {
   setSoundEnabled(gamification.soundEnabled)
   setTtsEnabled(gamification.ttsEnabled)
+  setTtsRate(gamification.ttsRate)
 }, { flush: 'sync' })
 
 // Initial sync
 setSoundEnabled(gamification.soundEnabled)
 setTtsEnabled(gamification.ttsEnabled)
+setTtsRate(gamification.ttsRate)
 onBeforeUnmount(unsubscribe)
 
 function goBack() {
@@ -165,6 +205,55 @@ function toggleTts() {
   setTtsEnabled(gamification.ttsEnabled)
 }
 
+function changeTtsRate(event) {
+  gamification.setTtsRate(event.target.value)
+  setTtsRate(gamification.ttsRate)
+}
+
+function chooseImport() {
+  importInput.value?.click()
+}
+
+function exportBackup() {
+  try {
+    const backup = createBackup()
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `bulgaro-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 0)
+    backupMessage.value = 'Sauvegarde exportée.'
+  } catch {
+    backupMessage.value = 'L’export a échoué sur ce navigateur.'
+  }
+}
+
+async function importBackup(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  try {
+    const backup = parseBackup(await file.text())
+    applyBackup(backup)
+    gamification.loadFromStorage()
+    progress.loadFromStorage()
+    lives.load()
+    cosmetics.loadFromStorage()
+    favorites.load()
+    setSoundEnabled(gamification.soundEnabled)
+    setTtsEnabled(gamification.ttsEnabled)
+    setTtsRate(gamification.ttsRate)
+    backupMessage.value = 'Sauvegarde importée avec succès.'
+  } catch (error) {
+    backupMessage.value = error instanceof Error ? error.message : 'La sauvegarde est invalide.'
+  } finally {
+    event.target.value = ''
+  }
+}
+
 function buyFreeze() {
   freezeMessage.value = gamification.buyStreakFreeze()
     ? 'Gel de série ajouté à votre inventaire.'
@@ -177,9 +266,12 @@ function resetAll() {
     progress.reset()
     lives.reset()
     cosmetics.reset()
+    favorites.reset()
     removeStorage('bulgaro_review')
     setSoundEnabled(true)
     setTtsEnabled(true)
+    setTtsRate(0.85)
+    backupMessage.value = ''
     router.push({ name: 'home' })
   }
 }
@@ -297,6 +389,47 @@ function resetAll() {
 
 .toggle-btn.active .toggle-slider {
   transform: translateX(22px);
+}
+
+.rate-select {
+  max-width: 120px;
+  padding: 0.5rem;
+  color: var(--color-text);
+  background: var(--color-bg-alt);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.backup-item {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.backup-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+@media (max-width: 360px) {
+  .backup-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .backup-actions .buy-btn {
+    flex: 1;
+  }
+}
+
+.import-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .buy-btn {

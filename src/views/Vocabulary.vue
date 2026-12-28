@@ -3,6 +3,9 @@
     <header class="vocab-header">
       <h1>📖 Dictionnaire</h1>
       <p class="subtitle">Référentiel bulgare-français</p>
+      <RouterLink to="/favorites" class="favorites-link">
+        ☆ Mes favoris <span v-if="favorites.items.length">({{ favorites.items.length }})</span>
+      </RouterLink>
     </header>
 
     <main class="vocab-main">
@@ -43,7 +46,17 @@
               @keydown.space.prevent="speak(word)"
             >{{ word.bulgarian }}</span>
             <span class="translit">({{ word.transliteration }})</span>
-            <button class="speak-btn" aria-label="Écouter le mot" title="Écouter" @click="speak(word)">🔊</button>
+            <div class="word-actions">
+              <button
+                class="favorite-btn"
+                :class="{ active: favorites.isFavorite(word.bulgarian) }"
+                type="button"
+                :aria-label="favorites.isFavorite(word.bulgarian) ? `Retirer ${word.bulgarian} des favoris` : `Ajouter ${word.bulgarian} aux favoris`"
+                :aria-pressed="favorites.isFavorite(word.bulgarian)"
+                @click="favorites.toggle(word)"
+              >{{ favorites.isFavorite(word.bulgarian) ? '★' : '☆' }}</button>
+              <button class="speak-btn" aria-label="Écouter le mot" title="Écouter" @click="speak(word)">🔊</button>
+            </div>
           </div>
           <div class="word-french">{{ word.french }}</div>
         </div>
@@ -55,11 +68,13 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { vocabulary } from '../data/vocabulary'
 import { speakBulgarian, isTtsAvailable } from '../utils/tts'
+import { useFavoritesStore } from '../stores/favorites'
 import BottomNav from '../components/BottomNav.vue'
 
+const favorites = useFavoritesStore()
 const activeCategory = ref('basics')
 const searchQuery = ref('')
 
@@ -71,6 +86,10 @@ const categories = [
   { id: 'travel', name: 'Voyage', icon: '✈️' },
   { id: 'time', name: 'Temps', icon: '📅' }
 ]
+
+onMounted(() => {
+  favorites.load()
+})
 
 const currentWords = computed(() => {
   const query = searchQuery.value.trim().toLocaleLowerCase('fr')
@@ -112,6 +131,12 @@ function speak(word) {
 .subtitle {
   color: var(--color-text-light);
   font-size: 0.875rem;
+}
+
+.favorites-link {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-weight: 700;
 }
 
 .vocab-main {
@@ -191,6 +216,26 @@ function speak(word) {
   margin-bottom: 0.5rem;
 }
 
+.word-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.favorite-btn {
+  width: 32px;
+  height: 32px;
+  color: var(--color-text-light);
+  background: var(--color-bg-alt);
+  border-radius: 50%;
+  font-size: 1.1rem;
+}
+
+.favorite-btn.active {
+  color: var(--color-gold);
+}
+
 .speak-btn {
   background: var(--color-bg-alt);
   border: none;
@@ -202,7 +247,6 @@ function speak(word) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-left: auto;
   transition: transform 0.1s;
 }
 

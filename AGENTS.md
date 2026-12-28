@@ -32,7 +32,7 @@ npx playwright install --with-deps chromium
 - Pinia pour les stores dans `src/stores/`.
 - Vue Router avec `createWebHistory` dans `src/router/index.js`.
 - JavaScript ES modules, pas TypeScript.
-- Les vues principales sont `Home.vue`, `Lesson.vue`, `Review.vue`, `Vocabulary.vue`, `Shop.vue`, `Profile.vue` et `Settings.vue`. La page `/review` reste disponible directement, mais son entrée a été retirée du menu principal.
+- Les vues principales sont `Home.vue`, `Lesson.vue`, `Review.vue`, `Favorites.vue`, `Vocabulary.vue`, `Shop.vue`, `Profile.vue` et `Settings.vue`. Les pages `/review` et `/favorites` restent accessibles directement et depuis le profil, mais leurs entrées ont été retirées du menu principal.
 
 ### Contenu pédagogique
 
@@ -57,10 +57,12 @@ npx playwright install --with-deps chromium
 Tout est persisté dans `localStorage` :
 
 - `bulgaro_progress` : leçons terminées et scores.
-- `bulgaro_gamification` et `bulgaro_settings` : XP, gemmes, séries, quêtes et réglages.
+- `bulgaro_gamification` et `bulgaro_settings` : XP, gemmes, séries, quêtes, réglages et vitesse de synthèse vocale (`ttsRate`).
 - `bulgaro_lives` : vies et dernier rechargement.
 - `bulgaro_cosmetics` : cosmétiques possédés et équipés.
 - `bulgaro_review` : mots à réviser, géré depuis `Lesson.vue` et `Review.vue` avec `src/utils/review.js` et `src/utils/storage.js`.
+- `bulgaro_favorites` : carnet personnel géré par `src/stores/favorites.js`, accessible depuis `Vocabulary.vue`, `Favorites.vue` et les popovers.
+- `src/utils/backup.js` : export/import JSON avec liste blanche des clés et validation ; l’import recharge tous les stores après restauration.
 
 La règle de déblocage est centralisée dans `src/stores/progress.js` avec `isLessonUnlocked()`. `Home.vue` bloque les clics sur les nœuds verrouillés et `Lesson.vue` bloque aussi les URL directes.
 
@@ -86,8 +88,8 @@ Ne pas remplacer ce mécanisme par une branche `gh-pages` : le déploiement se f
 
 ## Tests et CI
 
-- `npm test` exécute 23 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, absence de doublons, dictionnaire et couverture de tous les mots des leçons, progression, vies, gamification, cosmétiques, stockage et assets PWA.
-- `npm run test:e2e` exécute 36 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation sans « Révision », recherche, clavier, dictionnaires et conjugaisons, révision, boutique, réglages, profil, vies, assets, animations, hors-ligne, rendu de toutes les leçons, nouvelle leçon complète, retries/XP et parcours complet d’une leçon.
+- `npm test` exécute 31 tests Node dans `tests/*.test.js` : contenu et références pédagogiques, absence de doublons, dictionnaire et couverture de tous les mots des leçons, progression, vies, gamification, cosmétiques, favoris, sauvegardes, vitesse vocale, stockage et assets PWA.
+- `npm run test:e2e` exécute 41 scénarios Playwright avec `playwright.config.js` et les fichiers dans `tests/e2e/` : toutes les vues, navigation sans « Révision », favoris et révision, export/import JSON, vitesse vocale, recherche, clavier, dictionnaires et conjugaisons, boutique, réglages, profil, vies, assets, animations, hors-ligne, affichage mobile, rendu de toutes les leçons, nouvelle leçon complète, retries/XP et parcours complet d’une leçon.
 - La configuration Playwright compile puis démarre `vite preview` sur `127.0.0.1:3100` et utilise la base `/bulgaro-vibe/` ; les tests visent donc le build de production, pas le serveur de développement.
 - `.github/workflows/test.yml` exécute les tests unitaires, installe Chromium, exécute Playwright puis build sur les pull requests.
 - `.github/workflows/deploy.yml` exécute les mêmes vérifications avant le build et le déploiement sur `main`.
