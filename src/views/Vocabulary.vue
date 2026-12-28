@@ -2,7 +2,7 @@
   <div class="vocabulary">
     <header class="vocab-header">
       <h1>📖 Dictionnaire</h1>
-      <p class="subtitle">Référentiel bulgare-français</p>
+      <p class="subtitle">Mots et expressions bulgare-français, avec recherche et écoute</p>
       <RouterLink to="/favorites" class="favorites-link">
         ☆ Mes favoris <span v-if="favorites.items.length">({{ favorites.items.length }})</span>
       </RouterLink>
@@ -28,6 +28,7 @@
         placeholder="Rechercher un mot, une traduction..."
         aria-label="Rechercher dans le dictionnaire"
       >
+      <p class="results-count" aria-live="polite">{{ currentWords.length }} mot(s) et expression(s)</p>
       <p v-if="currentWords.length === 0" class="empty-search">Aucun mot ne correspond à votre recherche.</p>
       <div class="word-list">
         <div
@@ -45,7 +46,7 @@
               @keydown.enter.prevent="speak(word)"
               @keydown.space.prevent="speak(word)"
             >{{ word.bulgarian }}</span>
-            <span class="translit">({{ word.transliteration }})</span>
+            <span v-if="word.transliteration" class="translit">({{ word.transliteration }})</span>
             <div class="word-actions">
               <button
                 class="favorite-btn"
@@ -70,15 +71,18 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { vocabulary } from '../data/vocabulary'
+import { getDictionaryEntries } from '../utils/dictionary'
 import { speakBulgarian, isTtsAvailable } from '../utils/tts'
 import { useFavoritesStore } from '../stores/favorites'
 import BottomNav from '../components/BottomNav.vue'
 
 const favorites = useFavoritesStore()
-const activeCategory = ref('basics')
+const activeCategory = ref('all')
 const searchQuery = ref('')
+const dictionaryEntries = getDictionaryEntries()
 
 const categories = [
+  { id: 'all', name: 'Tous les mots', icon: '🌐' },
   { id: 'basics', name: 'Bases', icon: '👋' },
   { id: 'numbers', name: 'Nombres', icon: '🔢' },
   { id: 'family', name: 'Famille', icon: '👨‍👩‍👧' },
@@ -91,12 +95,22 @@ onMounted(() => {
   favorites.load()
 })
 
+const allWords = computed(() => {
+  const words = new Map()
+  for (const word of [...Object.values(vocabulary).flat(), ...dictionaryEntries]) {
+    const key = word.bulgarian.toLocaleLowerCase('bg')
+    const existing = words.get(key)
+    if (!existing || (!existing.transliteration && word.transliteration)) words.set(key, word)
+  }
+  return [...words.values()]
+})
+
 const currentWords = computed(() => {
   const query = searchQuery.value.trim().toLocaleLowerCase('fr')
-  const source = query
-    ? Object.values(vocabulary).flat()
+  const source = query || activeCategory.value === 'all'
+    ? allWords.value
     : vocabulary[activeCategory.value] || []
-  if (!query) return source
+  if (!query && activeCategory.value !== 'all') return source
   return source.filter(word => [word.bulgarian, word.french, word.transliteration].some(value =>
     String(value).toLocaleLowerCase('fr').includes(query)
   ))
@@ -188,6 +202,12 @@ function speak(word) {
 .search-input:focus {
   outline: 3px solid var(--color-secondary);
   outline-offset: 2px;
+}
+
+.results-count {
+  margin: -0.25rem 0 1rem;
+  color: var(--color-text-light);
+  font-size: 0.8rem;
 }
 
 .empty-search {

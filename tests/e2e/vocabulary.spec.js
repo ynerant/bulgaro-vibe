@@ -36,6 +36,18 @@ test('dictionary search works in Bulgarian and French and handles empty results'
   await expect(page.locator('.word-card')).toHaveCount(0)
 })
 
+test('complete dictionary is available by default and searches lesson vocabulary', async ({ page }) => {
+  await page.goto('/bulgaro-vibe/vocabulary')
+
+  await expect(page.locator('.tab-btn').filter({ hasText: 'Tous les mots' })).toHaveClass(/active/)
+  const count = await page.locator('.word-card').count()
+  expect(count).toBeGreaterThan(500)
+  await expect(page.locator('.results-count')).toContainText(String(count))
+
+  await page.locator('.search-input').fill('ordinateur')
+  await expect(page.locator('.word-card').filter({ hasText: 'компютър' }).first()).toBeVisible()
+})
+
 test('vocabulary audio buttons are available', async ({ page }) => {
   await page.goto('/bulgaro-vibe/vocabulary')
   await expect(page.locator('.speak-btn').first()).toBeVisible()

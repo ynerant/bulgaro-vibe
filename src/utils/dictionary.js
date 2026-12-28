@@ -180,3 +180,27 @@ export function getWordInfo(text) {
     conjugation: verb?.conjugation || ''
   }
 }
+
+export function getDictionaryEntries() {
+  const result = new Map()
+  const addEntry = (bulgarian, french) => {
+    const key = normalizeWord(bulgarian)
+    if (key && french && !result.has(key)) {
+      result.set(key, { bulgarian, french })
+    }
+  }
+
+  for (const lesson of lessons) {
+    for (const [bulgarian, french] of lesson.vocabulary || []) addEntry(bulgarian, french)
+  }
+  for (const [bulgarian, french] of Object.entries(extraWords)) addEntry(bulgarian, french)
+  for (const [lemma, data] of Object.entries(verbData)) {
+    addEntry(lemma, data.french)
+    for (const [form] of data.forms) addEntry(form, data.french)
+  }
+  for (const [alias, lemma] of Object.entries(verbAliases)) {
+    if (verbData[lemma]) addEntry(alias, verbData[lemma].french)
+  }
+
+  return [...result.values()]
+}
