@@ -68,6 +68,7 @@ test('a newly added lesson is playable from start to finish', async ({ page }) =
 })
 
 test('all lessons render with seeded progression', async ({ page }) => {
+  test.setTimeout(120000)
   await page.goto('/bulgaro-vibe/')
   await seedProgress(page, lessons.map(lesson => lesson.id))
 

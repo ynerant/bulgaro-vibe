@@ -6,7 +6,7 @@ Application web gamifiée pour apprendre le bulgare depuis le français. Le dép
 
 ## Fonctionnalités
 
-- 8 unités, 36 leçons et 12 exercices par leçon.
+- 22 unités, 200 leçons, 2 400 exercices et 12 exercices par leçon.
 - Exercices de choix, association, écoute et composition de phrases.
 - Progression séquentielle : une leçon se débloque après la précédente, y compris pour les URL directes.
 - Gamification locale : XP, gemmes virtuelles, séries, quêtes et cosmétiques.
@@ -72,7 +72,7 @@ Site : https://ynerant.github.io/bulgaro-vibe/
 
 ## Structure
 
-- `src/data/lessons.js` et `lessons-additional.js` : unités, leçons, exercices, vocabulaire et cosmétiques.
+- `src/data/lessons.js`, `lessons-additional.js` et `curriculum.js` : unités, leçons, exercices, vocabulaire et cosmétiques.
 - `src/utils/dictionary.js` : traductions, formes flexionnées et conjugaisons au présent.
 - `src/utils/storage.js` et `review.js` : persistence locale sûre et file de révision.
 - `src/utils/backup.js` : export, validation et restauration des sauvegardes JSON.

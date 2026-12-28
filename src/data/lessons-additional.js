@@ -57,7 +57,7 @@ function makeOrder(phrase, words) {
   }
 }
 
-function makeLesson({ words, phrases, secondListen = words[9], ...meta }) {
+export function makeLesson({ words, phrases, secondListen = words[9], listenPhrases = null, ...meta }) {
   if (words.length !== 12) throw new Error(`${meta.id}: expected 12 words`)
   if (phrases.length !== 3) throw new Error(`${meta.id}: expected 3 phrases`)
 
@@ -68,8 +68,12 @@ function makeLesson({ words, phrases, secondListen = words[9], ...meta }) {
       ...words.slice(0, 4).map(word => makeChoice(word, words)),
       makeMatch(words.slice(4, 8), 'Associe les mots et leurs traductions'),
       makeMatch(words.slice(8, 12), 'Associe les traductions'),
-      makeListen(words[1], words),
-      makeListen(secondListen, words),
+      ...(listenPhrases?.length === 2
+        ? listenPhrases.map(phrase => makeListen(
+            [phrase.words.join(' '), phrase.french],
+            phrases.map(item => [item.words.join(' '), item.french])
+          ))
+        : [makeListen(words[1], words), makeListen(secondListen, words)]),
       ...phrases.map(phrase => makeOrder(phrase, words)),
       makeChoice(words[5], words, true)
     ]
