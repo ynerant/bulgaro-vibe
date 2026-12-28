@@ -11,13 +11,33 @@ async function openUnfinishedVerbsLesson(page) {
 
 test('clicking a Bulgarian verb shows its translation and conjugation', async ({ page }) => {
   await openUnfinishedVerbsLesson(page)
-  await page.locator('.option-btn .bulgarian-word').filter({ hasText: 'Съм' }).first().click()
+  const word = page.locator('.option-btn .bulgarian-word').filter({ hasText: 'Съм' }).first()
+  await word.click()
 
   const popover = page.locator('.word-popover')
   await expect(popover).toBeVisible()
   await expect(popover).toContainText('être')
   await expect(popover).toContainText('Conjugaison')
   await expect(popover).toContainText('те са')
+
+  const wordBox = await word.boundingBox()
+  const popoverBox = await popover.boundingBox()
+  const viewport = page.viewportSize()
+  if (!wordBox || !popoverBox || !viewport) throw new Error('Popover geometry is unavailable')
+  const horizontalOverlap = Math.max(0,
+    Math.min(wordBox.x + wordBox.width, popoverBox.x + popoverBox.width) -
+    Math.max(wordBox.x, popoverBox.x)
+  )
+  const verticalGap = popoverBox.y >= wordBox.y + wordBox.height
+    ? popoverBox.y - wordBox.y - wordBox.height
+    : wordBox.y - popoverBox.y - popoverBox.height
+  expect(horizontalOverlap).toBeGreaterThan(0)
+  expect(verticalGap).toBeGreaterThanOrEqual(0)
+  expect(verticalGap).toBeLessThanOrEqual(24)
+  expect(popoverBox.x).toBeGreaterThanOrEqual(0)
+  expect(popoverBox.y).toBeGreaterThanOrEqual(0)
+  expect(popoverBox.x + popoverBox.width).toBeLessThanOrEqual(viewport.width)
+  expect(popoverBox.y + popoverBox.height).toBeLessThanOrEqual(viewport.height)
   await page.locator('.word-popover-close').click()
 })
 

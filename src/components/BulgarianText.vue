@@ -6,16 +6,23 @@
         v-else
         class="bulgarian-word"
         :class="{ 'word-new': newWords }"
-        @click="selectWord(token)"
+        @click="selectWord(token, $event)"
       >{{ token.text }}</span>
     </template>
   </span>
 
   <Teleport to="body">
-    <div v-if="selectedWord" class="word-popover" role="status" @click.stop>
+    <div
+      v-if="selectedWord"
+      ref="popoverRef"
+      class="word-popover"
+      :style="popoverStyle"
+      role="status"
+      @click.stop
+    >
       <div class="word-popover-header">
         <strong>{{ selectedWord.text }}</strong>
-        <button type="button" class="word-popover-close" aria-label="Fermer" @click="selectedWord = null">✕</button>
+        <button type="button" class="word-popover-close" aria-label="Fermer" @click="closePopover">✕</button>
       </div>
       <p v-if="selectedWord.info?.french">{{ selectedWord.info.french }}</p>
       <p v-else>Traduction non disponible</p>
@@ -27,7 +34,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue'
 import { getWordInfo } from '../utils/dictionary'
 
 const props = defineProps({
@@ -37,6 +44,10 @@ const props = defineProps({
 
 const emit = defineEmits(['word-click'])
 const selectedWord = ref(null)
+const popoverRef = ref(null)
+const popoverStyle = ref({ visibility: 'hidden' })
+let anchorElement = null
+let anchorRect = null
 
 function hasBulgarian(text) {
   return /[\u0400-\u04FF]/.test(text)
@@ -111,14 +122,83 @@ const tokens = computed(() => {
   return result
 })
 
-watch(() => props.text, () => {
-  selectedWord.value = null
-})
-
-function selectWord(token) {
-  selectedWord.value = token
-  emit('word-click', token)
+function removePopoverListeners() {
+  window.removeEventListener('resize', updatePopoverPosition)
+  window.removeEventListener('scroll', updatePopoverPosition, true)
+  document.removeEventListener('click', handleDocumentClick)
 }
+
+function addPopoverListeners() {
+  window.addEventListener('resize', updatePopoverPosition)
+  window.addEventListener('scroll', updatePopoverPosition, true)
+  document.addEventListener('click', handleDocumentClick)
+}
+
+function handleDocumentClick(event) {
+  const popover = popoverRef.value
+  if (!selectedWord.value || !popover) return
+  if (popover.contains(event.target) || anchorElement?.contains(event.target)) return
+  closePopover()
+}
+
+function updatePopoverPosition() {
+  const popover = popoverRef.value
+  if (!selectedWord.value || !popover) return
+  const anchor = anchorElement?.isConnected ? anchorElement.getBoundingClientRect() : anchorRect
+  if (!anchor) {
+    closePopover()
+    return
+  }
+
+  const popup = popover.getBoundingClientRect()
+  const margin = 8
+  const gap = 8
+  const viewportWidth = window.innerWidth
+  const viewportHeight = window.innerHeight
+  const maxLeft = Math.max(margin, viewportWidth - popup.width - margin)
+  const centeredLeft = anchor.left + anchor.width / 2 - popup.width / 2
+  const left = Math.min(Math.max(centeredLeft, margin), maxLeft)
+  const belowTop = anchor.bottom + gap
+  const aboveTop = anchor.top - popup.height - gap
+  const fitsBelow = belowTop + popup.height <= viewportHeight - margin
+  const fitsAbove = aboveTop >= margin
+  const spaceBelow = viewportHeight - anchor.bottom - gap - margin
+  const spaceAbove = anchor.top - gap - margin
+  const placeBelow = fitsBelow || (!fitsAbove && spaceBelow >= spaceAbove)
+  let top = placeBelow ? belowTop : aboveTop
+  const maxTop = Math.max(margin, viewportHeight - popup.height - margin)
+  top = Math.min(Math.max(top, margin), maxTop)
+
+  popoverStyle.value = {
+    top: `${Math.round(top)}px`,
+    left: `${Math.round(left)}px`,
+    visibility: 'visible'
+  }
+}
+
+function closePopover() {
+  selectedWord.value = null
+  anchorElement = null
+  anchorRect = null
+  popoverStyle.value = { visibility: 'hidden' }
+  removePopoverListeners()
+}
+
+async function selectWord(token, event) {
+  anchorElement = event?.currentTarget || null
+  anchorRect = anchorElement?.getBoundingClientRect() || null
+  selectedWord.value = token
+  popoverStyle.value = { visibility: 'hidden' }
+  emit('word-click', token)
+  await nextTick()
+  if (!popoverRef.value) return
+  addPopoverListeners()
+  updatePopoverPosition()
+}
+
+watch(() => props.text, closePopover)
+
+onBeforeUnmount(removePopoverListeners)
 </script>
 
 <style scoped>
@@ -145,11 +225,12 @@ function selectWord(token) {
 
 .word-popover {
   position: fixed;
-  top: 1rem;
-  right: 1rem;
   z-index: 1000;
   width: max-content;
   max-width: min(320px, calc(100vw - 2rem));
+  max-height: calc(100vh - 1rem);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
   padding: 0.75rem 1rem;
   color: var(--color-text);
   background: var(--color-card);
